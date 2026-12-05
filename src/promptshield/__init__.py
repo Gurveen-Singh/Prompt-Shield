@@ -3,8 +3,8 @@ from .scanner import (
     Detector,
     Finding,
     PromptScanner,
-    ScanResult,
     ScannerConfig,
+    ScanResult,
     Verdict,
 )
 

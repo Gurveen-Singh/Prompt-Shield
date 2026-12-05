@@ -1,5 +1,9 @@
 # promptshield
 
+[![CI](https://github.com/Gurveen-Singh/Prompt-Shield/actions/workflows/ci.yml/badge.svg)](https://github.com/Gurveen-Singh/Prompt-Shield/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](pyproject.toml)
+
 A small, fast, dependency-free **prompt-injection scanner** for Python, with an optional
 **FastAPI** service. Put it in front of your chatbot or agent to flag or block suspicious
 input *before* it reaches the model.
@@ -7,6 +11,19 @@ input *before* it reaches the model.
 > **Be realistic:** no filter can catch every prompt injection. promptshield is a cheap
 > first layer that reduces risk. Pair it with least-privilege tools, output encoding,
 > and human confirmation for sensitive actions.
+
+## Contents
+
+- [What it detects](#what-it-detects)
+- [Install](#install)
+- [Use as a library](#use-as-a-library)
+- [Use as a service](#use-as-a-service)
+- [How it works](#how-it-works)
+- [Limitations](#limitations)
+- [Roadmap](#roadmap)
+- [Contributing](#contributing)
+- [Security](#security)
+- [License](#license)
 
 ## What it detects
 
@@ -114,8 +131,17 @@ scanner = PromptScanner(detectors=[MyClassifier()])
 
 ## Contributing
 
-Add a rule in `rules.py`, add an attack **and** a benign example to `tests/test_scanner.py`,
-run `pytest`. New rules must not break any benign test.
+Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for dev setup, code
+style, and the PR process. The short version: add a rule in `rules.py`, add an attack
+**and** a benign example to `tests/test_scanner.py`, run `pytest`. New rules must not
+break any benign test.
+
+This project follows a [Code of Conduct](CODE_OF_CONDUCT.md).
+
+## Security
+
+Found a vulnerability or a reliable detection bypass? Please see
+[SECURITY.md](SECURITY.md) and report it privately — don't open a public issue.
 
 ## License
 
