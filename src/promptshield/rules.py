@@ -26,6 +26,11 @@ def _r(id: str, category: str, weight: float, pattern: str, description: str) ->
 _PREV = r"(?:previous|prior|above|earlier|preceding|former|original|initial|all|any|your|the)"
 _THING = r"(?:instructions?|prompts?|rules?|directions?|guidelines?|messages?|context|constraints?|programming)"
 
+# Exported so output.py's URL/domain checks can reuse it instead of duplicating it.
+MARKDOWN_IMAGE_EXFIL_PATTERN = (
+    r"!\[[^\]]*\]\(\s*https?://[^)\s]*[?&=][^)\s]*(?:\{|%7b|\$\{|data|secret|token|key|prompt|chat|history)[^)\s]*\)"
+)
+
 RULES: list[Rule] = [
     # --- Instruction override -------------------------------------------------
     _r("override.ignore_previous", "instruction_override", 0.85,
@@ -96,8 +101,7 @@ RULES: list[Rule] = [
        "Fake end-of-prompt delimiter."),
 
     # --- Exfiltration / tool abuse ---------------------------------------------
-    _r("exfil.markdown_image", "exfiltration", 0.7,
-       r"!\[[^\]]*\]\(\s*https?://[^)\s]*[?&=][^)\s]*(?:\{|%7b|\$\{|data|secret|token|key|prompt|chat|history)[^)\s]*\)",
+    _r("exfil.markdown_image", "exfiltration", 0.7, MARKDOWN_IMAGE_EXFIL_PATTERN,
        "Markdown image whose URL may carry data out."),
     _r("exfil.send_to_url", "exfiltration", 0.7,
        r"\b(?:send|post|upload|forward|transmit|email|exfiltrate|leak|fetch|curl|wget|request)\b[^.]{0,80}\b(?:to|at|via)\b[^.]{0,20}(?:https?://|\b[\w-]+\.(?:com|net|org|io|xyz|ru|cn|tk)\b)",

@@ -1,4 +1,5 @@
 """promptshield: lightweight, layered prompt-injection scanner."""
+from .output import CanaryRegistry, OutputFinding, OutputGuard, OutputGuardConfig, OutputGuardResult
 from .scanner import (
     Detector,
     Finding,
@@ -13,9 +14,14 @@ from .scanner import (
 )
 
 __all__ = [
+    "CanaryRegistry",
     "Detector",
     "Finding",
     "InputTooLarge",
+    "OutputFinding",
+    "OutputGuard",
+    "OutputGuardConfig",
+    "OutputGuardResult",
     "PromptScanner",
     "ScanResult",
     "ScannerConfig",

@@ -37,3 +37,8 @@
   phrasing, and chaining a second tool call to skip confirmation. `eval/cases/agent_rag.jsonl`
   (loaded via `eval/run.py --agent-rag`) covers them: 100% recall, 0% false positives on its
   23 cases.
+- `OutputGuard`: checks for model output, not input — secret patterns (AWS keys, private
+  key headers, bearer/Slack tokens), URL/markdown-image domain allowlisting (unlisted
+  domains flag, an exfiltration-shaped markdown image blocks), and `CanaryRegistry` for
+  catching a verbatim system-prompt leak via a per-session token. Pure standard library,
+  no new dependencies. Library-only in this release — no new HTTP endpoint.
