@@ -42,3 +42,10 @@
   domains flag, an exfiltration-shaped markdown image blocks), and `CanaryRegistry` for
   catching a verbatim system-prompt leak via a per-session token. Pure standard library,
   no new dependencies. Library-only in this release — no new HTTP endpoint.
+- `ToolGuard`: a stateless guard for the tool calls an agent is about to execute —
+  `check_call(name, args, untrusted_content_seen=...)` returns `allow`/`needs_approval`/
+  `block`. An allowlist of `ToolPolicy`s, each with argument-matching `ArgumentRule`s and
+  an `always_needs_approval` flag; unknown/disallowed tools block by default. Passing
+  `untrusted_content_seen=True` escalates at least to `needs_approval`, and escalation
+  never relaxes a stricter decision. Independent of `scanner.py` — a caller wires it to
+  `PromptScanner` in their own agent loop.

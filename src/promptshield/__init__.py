@@ -12,8 +12,17 @@ from .scanner import (
     Verdict,
     default_source_policies,
 )
+from .tools import (
+    ArgumentRule,
+    ToolCallResult,
+    ToolDecision,
+    ToolGuard,
+    ToolGuardConfig,
+    ToolPolicy,
+)
 
 __all__ = [
+    "ArgumentRule",
     "CanaryRegistry",
     "Detector",
     "Finding",
@@ -27,6 +36,11 @@ __all__ = [
     "ScannerConfig",
     "Source",
     "SourcePolicy",
+    "ToolCallResult",
+    "ToolDecision",
+    "ToolGuard",
+    "ToolGuardConfig",
+    "ToolPolicy",
     "Verdict",
     "default_source_policies",
 ]
