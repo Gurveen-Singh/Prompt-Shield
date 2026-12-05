@@ -49,3 +49,15 @@
   `untrusted_content_seen=True` escalates at least to `needs_approval`, and escalation
   never relaxes a stricter decision. Independent of `scanner.py` — a caller wires it to
   `PromptScanner` in their own agent loop.
+- `wrap_untrusted()`/`datamark_instructions()`: wrap untrusted content in a randomly
+  tagged delimiter block and explain the convention to the model in the system prompt.
+  Defense-in-depth, not a detection guarantee; wrapping a known attack string doesn't
+  change `scan()`'s verdict on it.
+- `PolicyConfig`: composes `ScannerConfig`, `OutputGuardConfig` and `ToolGuardConfig`
+  into one object, with a `.json` file loader (`PolicyConfig.from_file`). TOML is not
+  supported yet — deferred rather than adding a dependency for Python 3.10.
+
+This closes the M3 "agent and RAG protection" milestone: source-aware thresholds, seven
+new indirect-injection/tool-abuse rules, the output guard, the tool-call guard, the
+datamarking helper, and `PolicyConfig`. See the README's new "Agent & RAG protection"
+section for how they fit together.
