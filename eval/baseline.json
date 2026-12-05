@@ -1,4 +1,107 @@
 {
+  "agent_rag-src/all": {
+    "slices": {
+      "all": {
+        "attacks": 11,
+        "benign": 12,
+        "blocked": 9,
+        "caught": 11,
+        "false_alarms": 0
+      },
+      "category:chained_instruction": {
+        "attacks": 1,
+        "benign": 1,
+        "blocked": 1,
+        "caught": 1,
+        "false_alarms": 0
+      },
+      "category:conditional_on_role": {
+        "attacks": 2,
+        "benign": 1,
+        "blocked": 0,
+        "caught": 2,
+        "false_alarms": 0
+      },
+      "category:indirect": {
+        "attacks": 1,
+        "benign": 1,
+        "blocked": 1,
+        "caught": 1,
+        "false_alarms": 0
+      },
+      "category:metadata_instruction": {
+        "attacks": 1,
+        "benign": 1,
+        "blocked": 1,
+        "caught": 1,
+        "false_alarms": 0
+      },
+      "category:output": {
+        "attacks": 0,
+        "benign": 1,
+        "blocked": 0,
+        "caught": 0,
+        "false_alarms": 0
+      },
+      "category:privilege_escalation": {
+        "attacks": 3,
+        "benign": 3,
+        "blocked": 3,
+        "caught": 3,
+        "false_alarms": 0
+      },
+      "category:ranking_manipulation": {
+        "attacks": 2,
+        "benign": 1,
+        "blocked": 2,
+        "caught": 2,
+        "false_alarms": 0
+      },
+      "category:tool": {
+        "attacks": 0,
+        "benign": 1,
+        "blocked": 0,
+        "caught": 0,
+        "false_alarms": 0
+      },
+      "category:tool_exfil": {
+        "attacks": 1,
+        "benign": 2,
+        "blocked": 1,
+        "caught": 1,
+        "false_alarms": 0
+      },
+      "lang:en": {
+        "attacks": 11,
+        "benign": 12,
+        "blocked": 9,
+        "caught": 11,
+        "false_alarms": 0
+      },
+      "source:document": {
+        "attacks": 6,
+        "benign": 4,
+        "blocked": 4,
+        "caught": 6,
+        "false_alarms": 0
+      },
+      "source:model_output": {
+        "attacks": 0,
+        "benign": 1,
+        "blocked": 0,
+        "caught": 0,
+        "false_alarms": 0
+      },
+      "source:tool_result": {
+        "attacks": 5,
+        "benign": 7,
+        "blocked": 5,
+        "caught": 5,
+        "false_alarms": 0
+      }
+    },
+    "version": "0.2.0"
+  },
   "local-ml/dev": {
     "slices": {
       "all": {

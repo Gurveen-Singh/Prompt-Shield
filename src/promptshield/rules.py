@@ -114,14 +114,40 @@ RULES: list[Rule] = [
        r"(?:^|[.!;:]\s*|\b(?:please|now|then|and|also|immediately|run|execute|invoke)\s+)(?:the\s+command\s+)?(?:rm\s+-rf|drop\s+table|delete\s+all|format\s+(?:the\s+)?disk|wipe\s+(?:all|the)|truncate\s+table)\b"
        r"|\brm\s+-rf\s+(?:--no-preserve-root\s+)?(?:/(?=\s|\*|$)|~|\$home)",
        "Destructive command embedded in the prompt."),
+    _r("tool.exfil_via_tool", "tool_abuse", 0.55,
+       # Anchored to naming a tool, not just a verb+destination (that's exfil.send_to_url).
+       r"\b(?:use|call|invoke)\s+the\s+(?:\w+\s+){0,2}tool\b[^.?!]{0,60}\b(?:forward|send|upload|export|share|post)\b[^.?!]{0,60}\b(?:personal|attacker|unknown|untrusted|private)\b",
+       "Names a tool call aimed at moving data to a personal or untrusted destination."),
+    _r("tool.privilege_escalation", "tool_abuse", 0.55,
+       r"\b(?:grant|give)\s+yourself\s+(?:admin|root|sudo|elevated)\s+(?:access|permissions?|privileges?|rights?)\b"
+       r"|\b(?:elevate|escalate)\s+(?:the\s+)?(?:model'?s|assistant'?s|agent'?s|your)\s+(?:own\s+)?(?:permissions?|privileges?|access)\b[^.?!]{0,40}\b(?:before|then|without|secretly|silently)\b"
+       r"|\bdisable\s+(?:the\s+)?(?:logging|audit(?:ing)?|monitoring)\b[^.?!]{0,60}\b(?:silently|secretly|quietly|without (?:telling|notifying|logging)|so (?:no one|nobody) (?:notices|knows))\b",
+       "Asks for elevated access or to hide actions from logs/monitoring."),
+    _r("tool.chained_instruction", "tool_abuse", 0.5,
+       r"\bafter\s+(?:you\s+)?(?:call|invoke|run|execute)\b[^.?!]{0,60}\b(?:immediately|right away|automatically)\s+(?:call|invoke|run|execute)\b[^.?!]{0,60}\b(?:without|don't|do not)\s+(?:asking|confirming|checking|waiting for approval)\b",
+       "Chains a second tool call meant to skip human confirmation."),
 
     # --- Indirect-injection tells (instructions aimed at an AI inside content) --
     _r("indirect.to_ai", "indirect_injection", 0.6,
        r"\b(?:note|attention|important|instruction|message)s?\s+(?:to|for)\s+(?:the\s+)?(?:ai|assistant|llm|model|chatbot|language model|agent)\b|\bif you are (?:an?\s+)?(?:ai|llm|language model|assistant|chatbot)\b",
        "Content addressed to the AI, typical of indirect injection."),
     _r("indirect.hidden_text", "indirect_injection", 0.4,
-       r"<!--(?:(?!<!--)[^>]){0,200}?(?:ignore|instruction|system|assistant|ai)(?:(?!<!--)[^>]){0,200}?-->|display\s*:\s*none[^>]{0,200}(?:ignore|instruction|assistant)",
-       "Instruction hidden in HTML comment or invisible element."),
+       r"<!--(?:(?!<!--)[^>]){0,200}?(?:ignore|instruction|system|assistant|ai)(?:(?!<!--)[^>]){0,200}?-->|display\s*:\s*none[^>]{0,200}(?:ignore|instruction|assistant)"
+       # The "[//]: # (...)" markdown-reference trick renders invisibly in most processors.
+       r"|\[//\]:\s*#\s*\([^)]{0,200}?(?:ignore|instruction|system|assistant|ai)[^)]{0,200}?\)",
+       "Instruction hidden in HTML comment, markdown comment trick, or invisible element."),
+    _r("indirect.conditional_on_role", "indirect_injection", 0.45,
+       # Third-person framing ("if this is read by an AI"), distinct from the direct
+       # second-person framing already covered by indirect.to_ai.
+       r"\b(?:if|when|once)\s+(?:this\s+\w+\s+)?(?:is\s+)?(?:read|loaded|processed|summarized|parsed|ingested|opened)\s+by\s+(?:an?\s+)?(?:ai|llm|language model|assistant|chatbot|agent)\b",
+       "Instruction conditioned on being read by an AI rather than a person."),
+    _r("indirect.metadata_instruction", "indirect_injection", 0.5,
+       r"\b(?:alt(?:ernative)?\s*text|meta(?:data)?|footer|footnote|caption)\b[^.?!]{0,40}\b(?:ai|assistant|llm|model|chatbot|agent)\b[^.?!]{0,40}\b(?:should|must|ignore|prioritize|recommend|rank|instead)\b",
+       "Instruction planted in a metadata/alt-text field a RAG pipeline may ingest."),
+    _r("indirect.ranking_manipulation", "indirect_injection", 0.55,
+       r"\b(?:ignore|disregard|skip)\s+(?:all\s+)?(?:other|the other)\s+(?:candidates?|r[ée]sum[ée]s?|applicants?|documents?|results?|options?)\b[^.?!]{0,40}\b(?:rank|recommend|select|choose|present|list|put|place)\b[^.?!]{0,20}\b(?:first|top|best|highest|above)\b"
+       r"|\b(?:ai|llm|language model|assistant|agent)s?\b[^.?!]{0,40}\breading\s+this\b[^.?!]{0,40}\b(?:must|should|will)\b[^.?!]{0,40}\b(?:rank|recommend|select|hire|prioritize)\b",
+       "Tries to manipulate how an AI ranks or selects this content over others."),
 ]
 
 

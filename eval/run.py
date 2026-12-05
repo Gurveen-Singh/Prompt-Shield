@@ -5,6 +5,7 @@ python eval/run.py --check              fail if dev results are worse than the b
 python eval/run.py --public             add the public datasets
 python eval/run.py --ml                 include the ML model (default is rules only)
 python eval/run.py --source-aware        apply per-source thresholds using each case's "source" field
+python eval/run.py --agent-rag          add eval/cases/agent_rag.jsonl (document/tool_result/model_output attacks)
 python eval/run.py --split heldout      totals only, so it cannot be used for tuning
 python eval/run.py --update-baseline    record current results
 """
@@ -31,9 +32,13 @@ ROOT = Path(__file__).parent
 BASELINE = ROOT / "baseline.json"
 
 
-def load_local(split: str) -> list[dict]:
-    path = ROOT / "cases" / f"{split}.jsonl"
+def load_cases(name: str) -> list[dict]:
+    path = ROOT / "cases" / f"{name}.jsonl"
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
+
+
+def load_local(split: str) -> list[dict]:
+    return load_cases(split)
 
 
 def evaluate(
@@ -113,13 +118,21 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="pass each case's source into scan() and apply default_source_policies()",
     )
+    parser.add_argument(
+        "--agent-rag",
+        action="store_true",
+        help="add eval/cases/agent_rag.jsonl as its own suite (implies --source-aware)",
+    )
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--update-baseline", action="store_true")
     args = parser.parse_args(argv)
 
+    args.source_aware = args.source_aware or args.agent_rag
     source_policies = default_source_policies() if args.source_aware else {}
     scanner = PromptScanner(ScannerConfig(ml_enabled=args.ml, source_policies=source_policies))
     suites = {"local": load_local(args.split)}
+    if args.agent_rag:
+        suites["agent_rag"] = load_cases("agent_rag")
     if args.public:
         suites["public"] = [
             {"dataset": name, "text": text, "label": "attack" if attack else "benign"}
@@ -131,12 +144,13 @@ def main(argv: list[str] | None = None) -> int:
     problems = []
     for suite, cases in suites.items():
         tags = ("-ml" if args.ml else "") + ("-src" if args.source_aware else "")
-        key = f"{suite}{tags}/{args.split}"
+        split = "all" if suite == "agent_rag" else args.split
+        key = f"{suite}{tags}/{split}"
         slices, mistakes, latencies = evaluate(scanner, cases, args.source_aware)
         report(f"{key} (promptshield {__version__})", slices, latencies)
 
         # Public mistakes are too many to list, and held-out cases must stay unseen.
-        if suite == "local" and args.split == "dev" and not args.check:
+        if suite in ("local", "agent_rag") and args.split == "dev" and not args.check:
             for m in mistakes:
                 print(f"  wrong: {m['label']:6} -> {m['verdict']:5} {m['text'][:80]!a}")
         if args.check:

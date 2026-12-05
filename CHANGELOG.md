@@ -30,3 +30,10 @@
   boosts; a bare `ScannerConfig()` has none, so existing callers are unaffected.
   `/v1/scan` and `/v1/scan/batch` accept a `source` field (default `"user"`); responses
   echo it back. `eval/run.py --source-aware` applies this to the eval harness.
+- Seven new `indirect_injection`/`tool_abuse` rules for agent and RAG threats: documents
+  that condition instructions on being read by an AI, instructions planted in metadata/alt
+  text, résumé/document ranking manipulation, the `[//]: # (...)` markdown-comment hiding
+  trick, tool-call exfiltration to a personal/untrusted destination, privilege-escalation
+  phrasing, and chaining a second tool call to skip confirmation. `eval/cases/agent_rag.jsonl`
+  (loaded via `eval/run.py --agent-rag`) covers them: 100% recall, 0% false positives on its
+  23 cases.
