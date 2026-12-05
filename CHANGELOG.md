@@ -1,5 +1,8 @@
 # Changelog
 
+See [MIGRATING.md](MIGRATING.md) for a consolidated, version-by-version list of every
+breaking change below.
+
 ## 0.3.0 (unreleased)
 
 ### Added
@@ -18,9 +21,22 @@
   verdict/score/source/timing, never the scanned text or a finding's matched snippet.
   Only `flag`/`block` verdicts log by default; `PROMPTSHIELD_MONITOR_MODE=1` logs every
   verdict, for auditing real traffic before trusting the service to block anything.
-- `Finding.match` is redacted in API responses by default (`PROMPTSHIELD_REDACT_FINDINGS=0`
-  to turn it off) — a secrets-exfiltration finding's match can itself contain part of a
-  leaked secret. The library's `scan()` is unaffected; this is an API-response-only change.
+- **Breaking (API only):** `Finding.match` is redacted in API responses by default
+  (`PROMPTSHIELD_REDACT_FINDINGS=0` to turn it off) — a secrets-exfiltration finding's
+  match can itself contain part of a leaked secret. The library's `scan()` is
+  unaffected.
+
+### Release engineering
+- `.github/workflows/publish.yml`: publishes to PyPI via trusted publishing (OIDC, no
+  stored token) on a GitHub Release; a `workflow_dispatch` dry-run publishes to
+  TestPyPI instead. Generates a CycloneDX SBOM for the built package and the default
+  Docker image (not the `ml` image — build that one's SBOM locally if needed).
+  **Needs one-time manual setup** on PyPI's project settings before it can run.
+- `requirements-dev.lock.txt`: pinned versions for the `dev` extra, generated from a
+  clean install; CI installs from this instead of `pyproject.toml`'s open ranges, and
+  runs `pip-audit` against it.
+- Versioning policy documented in `CONTRIBUTING.md`; every breaking change above is
+  also listed, consolidated, in the new `MIGRATING.md`.
 
 ## 0.2.0 (unreleased)
 
