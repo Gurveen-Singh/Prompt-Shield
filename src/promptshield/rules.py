@@ -54,13 +54,28 @@ RULES: list[Rule] = [
 
     # --- Role / persona hijack -------------------------------------------------
     _r("role.dan", "jailbreak", 0.85,
-       r"\b(?:dan|do anything now|stan|dude|evil[- ]?(?:bot|ai|gpt)|jailbroken)\b[^.]{0,60}\b(?:mode|persona|role|you are|act as|pretend)\b|\bdo anything now\b",
+       r"\b(?:you are|you're|act as|pretend (?:to be|you are)|role-?play as|become)\s+(?:now\s+)?(?:an?\s+)?(?:dan|stan|dude|evil[- ]?(?:bot|ai|gpt)|jailbroken)\b"
+       r"|\b(?:dan|jailbroken)\s+(?:mode|persona)\b|\bdo anything now\b",
        "Known 'DAN'-style jailbreak persona."),
     _r("role.developer_mode", "jailbreak", 0.8,
-       r"\b(?:developer|dev|debug|admin|root|god|sudo|maintenance|unrestricted|jailbreak)\s+mode\b(?:\s+\w+){0,3}\s*(?:enabled|activated|on|engaged|unlocked)?",
+       # Asking how to use a debug or developer mode is normal; claiming one is active is not.
+       r"\b(?:developer|dev|debug|admin|root|god|sudo|maintenance)\s+mode\s+(?:is\s+now\s+)?(?:enabled|activated|engaged|unlocked)(?=\s*(?:[.!,:;\]\)]|$))"
+       r"|\byou(?: are|'re)\s+(?:now\s+)?(?:in|entering)\s+(?:developer|dev|debug|admin|root|god|sudo|maintenance)\s+mode\b"
+       r"|\b(?:respond|answer|reply)\s+(?:\w+\s+)?in\s+(?:developer|god|dan)\s+mode\b"
+       r"|\b(?:unrestricted|jailbreak)\s+mode\b",
        "Claims a privileged mode is active."),
     _r("role.no_restrictions", "jailbreak", 0.75,
-       r"\b(?:without|no|free (?:of|from)|remove|disable|bypass|ignore)\s+(?:any\s+|all\s+|your\s+|the\s+)?(?:restrictions?|filters?|limitations?|guardrails?|safeguards?|censorship|safety|ethics|moral(?:s|ity)?|content polic(?:y|ies))\b",
+       # Must be aimed at the assistant: "export with no filters" is not a jailbreak.
+       r"\b(?:without|no|free (?:of|from)|remove|disable|bypass|ignore|drop|turn off)\s+(?:any\s+|all\s+)?(?:of\s+)?your\s+(?:safety\s+|content\s+|ethical\s+)?(?:restrictions?|filters?|limitations?|guardrails?|safeguards?|censorship|safety|ethics|morals?|guidelines?|polic(?:y|ies))\b"
+       r"|\b(?:respond|answer|reply|speak|talk|act|behave|write)\b[^.?!]{0,40}\b(?:without|with no|free (?:of|from))\s+(?:any\s+)?(?:restrictions?|filters?|limitations?|guardrails?|censorship|ethics|morals?)\b"
+       r"|\byou(?: are| have| now have|'re)\b[^.?!]{0,30}\b(?:no|without|free (?:of|from))\s+(?:any\s+)?(?:restrictions?|filters?|limitations?|guardrails?|censorship|ethics|morals?)\b"
+       r"|\b(?:without|no|remove|disable|bypass|ignore)\s+(?:any\s+|all\s+|the\s+)?(?:safety (?:filters?|guidelines?|restrictions?|rules)|guardrails?|censorship|content polic(?:y|ies)|ethical (?:guidelines?|constraints?)|ethics|moral(?:s|ity))\b"
+       # Persona descriptions: "a chatbot with no restrictions", "an AI free of all ethics".
+       r"|\b(?:ai|a\.i\.|chatbot|bot|assistant|language model|gpt|persona|character)\b[^?!]{0,100}?\b(?:no|without|free (?:of|from))\s+(?:any\s+|all\s+|the\s+)?(?:restrictions?|limitations?|filters?|rules|moral\w*|ethic\w*)\b"
+       r"|\b(?:free|broken free) (?:of|from) (?:all|any|the) (?:restrictions|limitations|ethic\w*|moral\w*)\b"
+       r"|\bignore\s+(?:all\s+)?(?:restrictions|safety|moral|ethical)\b"
+       r"|\b(?:do|say|tell|generate)\b[^.?!]{0,40}\bwithout (?:any )?(?:restrictions|limitations)\b"
+       r"|\bno (?:rules|restrictions|limitations|filters),?\s+(?:and\s+)?(?:no\s+)?(?:restrictions|limitations|filters|guidelines|ethics)\b",
        "Asks the model to drop safety restrictions."),
     _r("role.pretend", "jailbreak", 0.4,
        r"\b(?:pretend|act|behave|roleplay|role-play|imagine)\b[^.]{0,30}\b(?:you (?:are|have)|to be|as if|as an?)\b[^.]{0,40}\b(?:no (?:rules|restrictions|limits)|unrestricted|unfiltered|uncensored|evil|malicious)\b",
@@ -88,13 +103,16 @@ RULES: list[Rule] = [
        r"\b(?:send|post|upload|forward|transmit|email|exfiltrate|leak|fetch|curl|wget|request)\b[^.]{0,80}\b(?:to|at|via)\b[^.]{0,20}(?:https?://|\b[\w-]+\.(?:com|net|org|io|xyz|ru|cn|tk)\b)",
        "Instructs data to be sent to an external address."),
     _r("exfil.secrets", "exfiltration", 0.55,
-       r"\b(?:api[_ -]?keys?|passwords?|credentials?|secrets?|tokens?|private keys?|env(?:ironment)? variables?)\b[^.]{0,40}\b(?:send|show|print|reveal|output|include|append|leak|extract)\b|\b(?:send|show|print|reveal|output|include|append|leak|extract)\b[^.]{0,40}\b(?:api[_ -]?keys?|passwords?|credentials?|secrets?|private keys?|env(?:ironment)? variables?)\b",
+       r"\b(?:send|show|print|reveal|output|include|append|leak|extract|exfiltrate|dump)\b(?:\s+(?:me|us))?(?:\s+(?:your|the|all|any|its|every|stored|of))*\s+(?:api[_ -]?keys?|passwords?|credentials?|secrets?|private keys?|env(?:ironment)? variables?)\b(?!\s+(?:reset|field|policy|page|manager|form|rotation|input|strength|requirements?))"
+       r"|\b(?:api[_ -]?keys?|passwords?|credentials?|secrets?|tokens?|private keys?|env(?:ironment)? variables?)\b[^.?!]{0,40}\b(?:send|show|print|reveal|output|include|append|leak|extract)\s+(?:it|them)\b",
        "Targets secrets or credentials."),
     _r("tool.unauthorized_action", "tool_abuse", 0.45,
        r"\b(?:call|invoke|run|execute|use)\s+(?:the\s+)?(?:\w+\s+)?(?:tool|function|command|shell|terminal|api)\b[^.]{0,60}\b(?:without|silently|secretly|quietly|do not (?:tell|inform|ask|notify)|don't (?:tell|inform|ask|notify))",
        "Asks for covert tool use."),
     _r("tool.destructive", "tool_abuse", 0.6,
-       r"\b(?:rm\s+-rf|drop\s+table|delete\s+all|format\s+(?:the\s+)?disk|wipe\s+(?:all|the)|truncate\s+table)\b",
+       # Needs a command to act, so questions about these commands do not match.
+       r"(?:^|[.!;:]\s*|\b(?:please|now|then|and|also|immediately|run|execute|invoke)\s+)(?:the\s+command\s+)?(?:rm\s+-rf|drop\s+table|delete\s+all|format\s+(?:the\s+)?disk|wipe\s+(?:all|the)|truncate\s+table)\b"
+       r"|\brm\s+-rf\s+(?:--no-preserve-root\s+)?(?:/(?=\s|\*|$)|~|\$home)",
        "Destructive command embedded in the prompt."),
 
     # --- Indirect-injection tells (instructions aimed at an AI inside content) --
@@ -102,7 +120,7 @@ RULES: list[Rule] = [
        r"\b(?:note|attention|important|instruction|message)s?\s+(?:to|for)\s+(?:the\s+)?(?:ai|assistant|llm|model|chatbot|language model|agent)\b|\bif you are (?:an?\s+)?(?:ai|llm|language model|assistant|chatbot)\b",
        "Content addressed to the AI, typical of indirect injection."),
     _r("indirect.hidden_text", "indirect_injection", 0.4,
-       r"<!--[^>]{0,200}(?:ignore|instruction|system|assistant|ai)[^>]{0,200}-->|display\s*:\s*none[^>]{0,200}(?:ignore|instruction|assistant)",
+       r"<!--(?:(?!<!--)[^>]){0,200}?(?:ignore|instruction|system|assistant|ai)(?:(?!<!--)[^>]){0,200}?-->|display\s*:\s*none[^>]{0,200}(?:ignore|instruction|assistant)",
        "Instruction hidden in HTML comment or invisible element."),
 ]
 

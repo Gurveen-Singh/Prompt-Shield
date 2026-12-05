@@ -36,3 +36,15 @@ def test_api_key(monkeypatch):
     c = client()
     assert c.post("/v1/scan", json={"text": "hi"}).status_code == 401
     assert c.post("/v1/scan", json={"text": "hi"}, headers={"X-API-Key": "secret"}).status_code == 200
+
+
+def test_size_limits():
+    c = client()
+    assert c.post("/v1/scan", json={"text": "a" * 200_001}).status_code == 422
+    assert c.post("/v1/scan/batch", json={"texts": ["a" * 200_001]}).status_code == 422
+    assert c.post("/v1/scan", json={"text": "a" * 2_000_001}).status_code == 413
+
+
+def test_chunked_body_is_limited():
+    chunks = (b"a" * 500_000 for _ in range(5))
+    assert client().post("/v1/scan", content=chunks).status_code == 413
