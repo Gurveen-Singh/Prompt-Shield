@@ -3,28 +3,67 @@
 Run:  uvicorn promptshield.api:app --port 8000
 Env:  PROMPTSHIELD_API_KEY   if set, requests must send header "X-API-Key"
       PROMPTSHIELD_FLAG / PROMPTSHIELD_BLOCK   override thresholds
+      PROMPTSHIELD_MODEL_DIR   where the model files are
+      PROMPTSHIELD_RULES_ONLY  set to 1 to run without the ML model
 """
 from __future__ import annotations
 
 import hmac
 import os
-from typing import Optional
+from typing import Annotated, Optional
 
 from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from . import __version__
 from .scanner import PromptScanner, ScannerConfig
 
 MAX_BATCH = 100
+MAX_TEXT_CHARS = ScannerConfig().max_chars
+MAX_BODY_BYTES = 2_000_000
+
+
+class BodySizeLimit:
+    """ASGI middleware that rejects large bodies, with or without Content-Length."""
+
+    def __init__(self, app, max_bytes: int) -> None:
+        self.app = app
+        self.max_bytes = max_bytes
+
+    async def __call__(self, scope, receive, send) -> None:
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+
+        messages, size = [], 0
+        while True:
+            message = await receive()
+            messages.append(message)
+            size += len(message.get("body", b""))
+            if size > self.max_bytes:
+                response = JSONResponse({"detail": "request body too large"}, status_code=413)
+                return await response(scope, receive, send)
+            if message["type"] != "http.request" or not message.get("more_body"):
+                break
+
+        async def replay():
+            return messages.pop(0) if messages else await receive()
+
+        await self.app(scope, replay, send)
 
 
 class ScanRequest(BaseModel):
-    text: str = Field(..., description="The user prompt (or untrusted content) to scan.")
+    text: str = Field(
+        ...,
+        max_length=MAX_TEXT_CHARS,
+        description="The user prompt (or untrusted content) to scan.",
+    )
 
 
 class BatchScanRequest(BaseModel):
-    texts: list[str] = Field(..., max_length=MAX_BATCH)
+    texts: list[Annotated[str, Field(max_length=MAX_TEXT_CHARS)]] = Field(
+        ..., max_length=MAX_BATCH
+    )
 
 
 class FindingModel(BaseModel):
@@ -42,6 +81,7 @@ class ScanResponse(BaseModel):
     categories: list[str]
     findings: list[FindingModel]
     truncated: bool
+    detector_error: bool
 
 
 class BatchScanResponse(BaseModel):
@@ -65,6 +105,8 @@ def create_app(scanner: Optional[PromptScanner] = None) -> FastAPI:
         description="Layered prompt-injection scanner. Risk reduction, not a guarantee.",
     )
 
+    api.add_middleware(BodySizeLimit, max_bytes=MAX_BODY_BYTES)
+
     def require_key(x_api_key: Optional[str] = Header(default=None)) -> None:
         expected = os.environ.get("PROMPTSHIELD_API_KEY")
         if not expected:
@@ -74,7 +116,7 @@ def create_app(scanner: Optional[PromptScanner] = None) -> FastAPI:
 
     @api.get("/health")
     def health() -> dict:
-        return {"status": "ok", "version": __version__}
+        return {"status": "ok", "version": __version__, "ml": not scanner.config.rules_only}
 
     @api.post("/v1/scan", response_model=ScanResponse, dependencies=[Depends(require_key)])
     def scan(req: ScanRequest) -> dict:

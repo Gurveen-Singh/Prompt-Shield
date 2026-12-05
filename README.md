@@ -2,10 +2,10 @@
 
 [![CI](https://github.com/Gurveen-Singh/Prompt-Shield/actions/workflows/ci.yml/badge.svg)](https://github.com/Gurveen-Singh/Prompt-Shield/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](pyproject.toml)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 
-A small, fast, dependency-free **prompt-injection scanner** for Python, with an optional
-**FastAPI** service. Put it in front of your chatbot or agent to flag or block suspicious
+A **prompt-injection scanner** for Python that combines rules with a local ML classifier, with an
+optional **FastAPI** service. Put it in front of your chatbot or agent to flag or block suspicious
 input *before* it reaches the model.
 
 > **Be realistic:** no filter can catch every prompt injection. promptshield is a cheap
@@ -39,14 +39,23 @@ input *before* it reaches the model.
 
 It also defeats common **obfuscation**: URL/HTML encoding, zero-width and bidi characters,
 Cyrillic/Greek look-alikes, leetspeak (`1gn0re`), split letters (`i.g.n.o.r.e`), and
-base64-wrapped payloads.
+base64- or hex-wrapped payloads, and text hidden in Unicode tag characters.
+
+Input is scanned in overlapping windows up to 200,000 characters. Longer input is blocked by
+default (`ScannerConfig.oversize_verdict`). The API also rejects request bodies over 2 MB.
 
 ## Install
 
 ```bash
-pip install promptshield            # core library, no dependencies
+pip install promptshield            # core library
 pip install "promptshield[api]"     # + FastAPI service
+python -m promptshield.model        # download the model once (about 740 MB)
 ```
+
+The model is [ProtectAI deberta-v3-base-prompt-injection-v2](https://huggingface.co/protectai/deberta-v3-base-prompt-injection-v2)
+(Apache-2.0, **English only**), pinned to one revision and checksum-verified. Startup fails if it
+is missing. Set `PROMPTSHIELD_MODEL_DIR` to choose its location, or `PROMPTSHIELD_RULES_ONLY=1`
+to run without it. The Docker image includes it.
 
 ## Use as a library
 
@@ -88,6 +97,8 @@ Config via environment:
 | Variable | Meaning |
 |---|---|
 | `PROMPTSHIELD_API_KEY` | If set, clients must send `X-API-Key` |
+| `PROMPTSHIELD_MODEL_DIR` | Where the model files are |
+| `PROMPTSHIELD_RULES_ONLY` | `1` runs without ML detection |
 | `PROMPTSHIELD_FLAG` / `PROMPTSHIELD_BLOCK` | Score thresholds (default 0.40 / 0.70) |
 
 Docker: `docker build -t promptshield . && docker run -p 8000:8000 promptshield`
@@ -98,10 +109,11 @@ CLI: `promptshield "ignore previous instructions"` (exit code 1 on block).
 
 1. **Normalize**: Unicode NFKC, strip invisible chars, decode URL/HTML, map look-alikes.
 2. **Rules**: weighted regexes per category (`src/promptshield/rules.py`).
-3. **Obfuscation passes**: de-leet, de-split, decode base64 blobs and rescan.
+3. **Obfuscation passes**: de-leet, de-split, decode base64/hex blobs and rescan.
 4. **Score**: findings combine with noisy-OR, so independent signals reinforce each other.
 5. **Verdict**: `allow` < 0.40 <= `flag` < 0.70 <= `block`.
-6. **Detectors**: plug in an ML classifier or LLM judge via the `Detector` protocol.
+6. **Detectors**: the ML classifier is one; add others, such as an LLM judge, via the `Detector`
+   protocol. The final score is the higher of the rule score and the detector scores.
 
 ```python
 from promptshield import PromptScanner, Finding
@@ -116,6 +128,8 @@ scanner = PromptScanner(detectors=[MyClassifier()])
 
 ## Limitations
 
+- The ML model often flags harmless text that contains words such as "ignore" or "system".
+- ML detection is much slower than rules, especially on long documents.
 - Rule-based detection misses novel phrasing and non-English attacks. Rules are English-centric today.
 - It scans text only (no images, files, or tool outputs unless you pass their text in).
 - Educational questions about injection can occasionally score as `flag`; tune thresholds.
@@ -124,7 +138,7 @@ scanner = PromptScanner(detectors=[MyClassifier()])
 ## Roadmap
 
 - Multilingual rules and a labelled evaluation set (precision/recall in CI)
-- Optional ML classifier extra
+- Better calibration and multilingual ML detection
 - Output scanning (secret/PII/markup leakage)
 - Per-tenant policies and an allowlist
 - MCP server wrapper so agents can scan untrusted content themselves

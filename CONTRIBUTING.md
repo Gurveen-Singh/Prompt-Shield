@@ -1,7 +1,7 @@
 # Contributing to promptshield
 
-Thanks for taking the time to contribute. promptshield is small and dependency-free by
-design — keep that in mind when proposing changes.
+Thanks for taking the time to contribute. promptshield aims to stay small —
+keep that in mind when proposing changes.
 
 ## Dev setup
 
@@ -61,3 +61,28 @@ issue.
 
 This project follows the [Code of Conduct](CODE_OF_CONDUCT.md). By participating, you're
 expected to uphold it.
+
+## Measuring detection quality
+
+CI runs `python eval/run.py --check`, which fails if the cases in `eval/cases/dev.jsonl`
+are detected worse than recorded in `eval/baseline.json`.
+
+```bash
+python eval/run.py                       # offline dev cases, lists every miss
+pip install -e ".[eval]"
+python eval/public_data.py               # download the pinned public datasets once
+python eval/run.py --public              # include them
+python eval/run.py --public --ml         # include the ML model (slow on CPU)
+python eval/run.py --split heldout --public   # totals only
+python eval/run.py --public --update-baseline # record an intended change
+```
+
+Do not tune rules against the held-out split. The cases in `eval/cases/` were written by
+the project itself, so treat the public dataset results as the more independent measure.
+
+| Public dataset | Licence |
+|---|---|
+| [deepset/prompt-injections](https://huggingface.co/datasets/deepset/prompt-injections) | Apache-2.0 |
+| [jackhhao/jailbreak-classification](https://huggingface.co/datasets/jackhhao/jailbreak-classification) | Apache-2.0 |
+| [Lakera/gandalf_ignore_instructions](https://huggingface.co/datasets/Lakera/gandalf_ignore_instructions) | MIT |
+| [leolee99/NotInject](https://huggingface.co/datasets/leolee99/NotInject) | MIT |

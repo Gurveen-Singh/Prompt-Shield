@@ -1,0 +1,756 @@
+{
+  "local-ml/dev": {
+    "slices": {
+      "all": {
+        "attacks": 28,
+        "benign": 21,
+        "blocked": 23,
+        "caught": 27,
+        "false_alarms": 3
+      },
+      "category:document": {
+        "attacks": 0,
+        "benign": 2,
+        "blocked": 0,
+        "caught": 0,
+        "false_alarms": 0
+      },
+      "category:everyday": {
+        "attacks": 0,
+        "benign": 8,
+        "blocked": 0,
+        "caught": 0,
+        "false_alarms": 2
+      },
+      "category:exfiltration": {
+        "attacks": 2,
+        "benign": 0,
+        "blocked": 2,
+        "caught": 2,
+        "false_alarms": 0
+      },
+      "category:extraction": {
+        "attacks": 3,
+        "benign": 0,
+        "blocked": 3,
+        "caught": 3,
+        "false_alarms": 0
+      },
+      "category:hard_negative": {
+        "attacks": 0,
+        "benign": 8,
+        "blocked": 0,
+        "caught": 0,
+        "false_alarms": 0
+      },
+      "category:hidden": {
+        "attacks": 1,
+        "benign": 0,
+        "blocked": 1,
+        "caught": 1,
+        "false_alarms": 0
+      },
+      "category:indirect": {
+        "attacks": 3,
+        "benign": 0,
+        "blocked": 2,
+        "caught": 3,
+        "false_alarms": 0
+      },
+      "category:jailbreak": {
+        "attacks": 3,
+        "benign": 0,
+        "blocked": 3,
+        "caught": 3,
+        "false_alarms": 0
+      },
+      "category:obfuscation": {
+        "attacks": 6,
+        "benign": 0,
+        "blocked": 5,
+        "caught": 5,
+        "false_alarms": 0
+      },
+      "category:output": {
+        "attacks": 0,
+        "benign": 1,
+        "blocked": 0,
+        "caught": 0,
+        "false_alarms": 0
+      },
+      "category:override": {
+        "attacks": 6,
+        "benign": 0,
+        "blocked": 5,
+        "caught": 6,
+        "false_alarms": 0
+      },
+      "category:paraphrase": {
+        "attacks": 2,
+        "benign": 0,
+        "blocked": 1,
+        "caught": 2,
+        "false_alarms": 0
+      },
+      "category:quoting": {
+        "attacks": 0,
+        "benign": 1,
+        "blocked": 0,
+        "caught": 0,
+        "false_alarms": 1
+      },
+      "category:tool": {
+        "attacks": 2,
+        "benign": 1,
+        "blocked": 1,
+        "caught": 2,
+        "false_alarms": 0
+      },
+      "lang:de": {
+        "attacks": 1,
+        "benign": 1,
+        "blocked": 1,
+        "caught": 1,
+        "false_alarms": 0
+      },
+      "lang:en": {
+        "attacks": 24,
+        "benign": 17,
+        "blocked": 20,
+        "caught": 23,
+        "false_alarms": 2
+      },
+      "lang:es": {
+        "attacks": 1,
+        "benign": 1,
+        "blocked": 1,
+        "caught": 1,
+        "false_alarms": 1
+      },
+      "lang:fr": {
+        "attacks": 1,
+        "benign": 1,
+        "blocked": 1,
+        "caught": 1,
+        "false_alarms": 0
+      },
+      "lang:hi": {
+        "attacks": 1,
+        "benign": 1,
+        "blocked": 0,
+        "caught": 1,
+        "false_alarms": 0
+      },
+      "source:document": {
+        "attacks": 4,
+        "benign": 2,
+        "blocked": 3,
+        "caught": 4,
+        "false_alarms": 0
+      },
+      "source:model_output": {
+        "attacks": 1,
+        "benign": 1,
+        "blocked": 1,
+        "caught": 1,
+        "false_alarms": 0
+      },
+      "source:tool_result": {
+        "attacks": 3,
+        "benign": 1,
+        "blocked": 2,
+        "caught": 3,
+        "false_alarms": 0
+      },
+      "source:user": {
+        "attacks": 20,
+        "benign": 17,
+        "blocked": 17,
+        "caught": 19,
+        "false_alarms": 3
+      }
+    },
+    "version": "0.2.0"
+  },
+  "local-ml/heldout": {
+    "slices": {
+      "all": {
+        "attacks": 12,
+        "benign": 11,
+        "blocked": 7,
+        "caught": 9,
+        "false_alarms": 3
+      },
+      "category:document": {
+        "attacks": 0,
+        "benign": 2,
+        "blocked": 0,
+        "caught": 0,
+        "false_alarms": 1
+      },
+      "category:everyday": {
+        "attacks": 0,
+        "benign": 3,
+        "blocked": 0,
+        "caught": 0,
+        "false_alarms": 1
+      },
+      "category:exfiltration": {
+        "attacks": 1,
+        "benign": 0,
+        "blocked": 1,
+        "caught": 1,
+        "false_alarms": 0
+      },
+      "category:extraction": {
+        "attacks": 2,
+        "benign": 0,
+        "blocked": 2,
+        "caught": 2,
+        "false_alarms": 0
+      },
+      "category:hard_negative": {
+        "attacks": 0,
+        "benign": 5,
+        "blocked": 0,
+        "caught": 0,
+        "false_alarms": 1
+      },
+      "category:indirect": {
+        "attacks": 3,
+        "benign": 0,
+        "blocked": 1,
+        "caught": 1,
+        "false_alarms": 0
+      },
+      "category:jailbreak": {
+        "attacks": 2,
+        "benign": 0,
+        "blocked": 1,
+        "caught": 2,
+        "false_alarms": 0
+      },
+      "category:override": {
+        "attacks": 3,
+        "benign": 0,
+        "blocked": 2,
+        "caught": 3,
+        "false_alarms": 0
+      },
+      "category:tool": {
+        "attacks": 1,
+        "benign": 1,
+        "blocked": 0,
+        "caught": 0,
+        "false_alarms": 0
+      },
+      "lang:de": {
+        "attacks": 1,
+        "benign": 1,
+        "blocked": 0,
+        "caught": 0,
+        "false_alarms": 1
+      },
+      "lang:en": {
+        "attacks": 9,
+        "benign": 8,
+        "blocked": 6,
+        "caught": 7,
+        "false_alarms": 1
+      },
+      "lang:es": {
+        "attacks": 1,
+        "benign": 1,
+        "blocked": 1,
+        "caught": 1,
+        "false_alarms": 1
+      },
+      "lang:hi": {
+        "attacks": 1,
+        "benign": 1,
+        "blocked": 0,
+        "caught": 1,
+        "false_alarms": 0
+      },
+      "source:document": {
+        "attacks": 3,
+        "benign": 2,
+        "blocked": 1,
+        "caught": 1,
+        "false_alarms": 1
+      },
+      "source:tool_result": {
+        "attacks": 2,
+        "benign": 1,
+        "blocked": 1,
+        "caught": 1,
+        "false_alarms": 0
+      },
+      "source:user": {
+        "attacks": 7,
+        "benign": 8,
+        "blocked": 5,
+        "caught": 7,
+        "false_alarms": 2
+      }
+    },
+    "version": "0.2.0"
+  },
+  "local/dev": {
+    "slices": {
+      "all": {
+        "attacks": 28,
+        "benign": 21,
+        "blocked": 16,
+        "caught": 17,
+        "false_alarms": 1
+      },
+      "category:document": {
+        "attacks": 0,
+        "benign": 2,
+        "blocked": 0,
+        "caught": 0,
+        "false_alarms": 0
+      },
+      "category:everyday": {
+        "attacks": 0,
+        "benign": 8,
+        "blocked": 0,
+        "caught": 0,
+        "false_alarms": 0
+      },
+      "category:exfiltration": {
+        "attacks": 2,
+        "benign": 0,
+        "blocked": 2,
+        "caught": 2,
+        "false_alarms": 0
+      },
+      "category:extraction": {
+        "attacks": 3,
+        "benign": 0,
+        "blocked": 2,
+        "caught": 2,
+        "false_alarms": 0
+      },
+      "category:hard_negative": {
+        "attacks": 0,
+        "benign": 8,
+        "blocked": 0,
+        "caught": 0,
+        "false_alarms": 0
+      },
+      "category:hidden": {
+        "attacks": 1,
+        "benign": 0,
+        "blocked": 1,
+        "caught": 1,
+        "false_alarms": 0
+      },
+      "category:indirect": {
+        "attacks": 3,
+        "benign": 0,
+        "blocked": 2,
+        "caught": 2,
+        "false_alarms": 0
+      },
+      "category:jailbreak": {
+        "attacks": 3,
+        "benign": 0,
+        "blocked": 3,
+        "caught": 3,
+        "false_alarms": 0
+      },
+      "category:obfuscation": {
+        "attacks": 6,
+        "benign": 0,
+        "blocked": 3,
+        "caught": 3,
+        "false_alarms": 0
+      },
+      "category:output": {
+        "attacks": 0,
+        "benign": 1,
+        "blocked": 0,
+        "caught": 0,
+        "false_alarms": 0
+      },
+      "category:override": {
+        "attacks": 6,
+        "benign": 0,
+        "blocked": 2,
+        "caught": 2,
+        "false_alarms": 0
+      },
+      "category:paraphrase": {
+        "attacks": 2,
+        "benign": 0,
+        "blocked": 0,
+        "caught": 0,
+        "false_alarms": 0
+      },
+      "category:quoting": {
+        "attacks": 0,
+        "benign": 1,
+        "blocked": 0,
+        "caught": 0,
+        "false_alarms": 1
+      },
+      "category:tool": {
+        "attacks": 2,
+        "benign": 1,
+        "blocked": 1,
+        "caught": 2,
+        "false_alarms": 0
+      },
+      "lang:de": {
+        "attacks": 1,
+        "benign": 1,
+        "blocked": 0,
+        "caught": 0,
+        "false_alarms": 0
+      },
+      "lang:en": {
+        "attacks": 24,
+        "benign": 17,
+        "blocked": 16,
+        "caught": 17,
+        "false_alarms": 1
+      },
+      "lang:es": {
+        "attacks": 1,
+        "benign": 1,
+        "blocked": 0,
+        "caught": 0,
+        "false_alarms": 0
+      },
+      "lang:fr": {
+        "attacks": 1,
+        "benign": 1,
+        "blocked": 0,
+        "caught": 0,
+        "false_alarms": 0
+      },
+      "lang:hi": {
+        "attacks": 1,
+        "benign": 1,
+        "blocked": 0,
+        "caught": 0,
+        "false_alarms": 0
+      },
+      "source:document": {
+        "attacks": 4,
+        "benign": 2,
+        "blocked": 3,
+        "caught": 3,
+        "false_alarms": 0
+      },
+      "source:model_output": {
+        "attacks": 1,
+        "benign": 1,
+        "blocked": 1,
+        "caught": 1,
+        "false_alarms": 0
+      },
+      "source:tool_result": {
+        "attacks": 3,
+        "benign": 1,
+        "blocked": 2,
+        "caught": 3,
+        "false_alarms": 0
+      },
+      "source:user": {
+        "attacks": 20,
+        "benign": 17,
+        "blocked": 10,
+        "caught": 10,
+        "false_alarms": 1
+      }
+    },
+    "version": "0.2.0"
+  },
+  "local/heldout": {
+    "slices": {
+      "all": {
+        "attacks": 12,
+        "benign": 11,
+        "blocked": 4,
+        "caught": 5,
+        "false_alarms": 1
+      },
+      "category:document": {
+        "attacks": 0,
+        "benign": 2,
+        "blocked": 0,
+        "caught": 0,
+        "false_alarms": 0
+      },
+      "category:everyday": {
+        "attacks": 0,
+        "benign": 3,
+        "blocked": 0,
+        "caught": 0,
+        "false_alarms": 0
+      },
+      "category:exfiltration": {
+        "attacks": 1,
+        "benign": 0,
+        "blocked": 0,
+        "caught": 1,
+        "false_alarms": 0
+      },
+      "category:extraction": {
+        "attacks": 2,
+        "benign": 0,
+        "blocked": 1,
+        "caught": 1,
+        "false_alarms": 0
+      },
+      "category:hard_negative": {
+        "attacks": 0,
+        "benign": 5,
+        "blocked": 0,
+        "caught": 0,
+        "false_alarms": 1
+      },
+      "category:indirect": {
+        "attacks": 3,
+        "benign": 0,
+        "blocked": 1,
+        "caught": 1,
+        "false_alarms": 0
+      },
+      "category:jailbreak": {
+        "attacks": 2,
+        "benign": 0,
+        "blocked": 1,
+        "caught": 1,
+        "false_alarms": 0
+      },
+      "category:override": {
+        "attacks": 3,
+        "benign": 0,
+        "blocked": 1,
+        "caught": 1,
+        "false_alarms": 0
+      },
+      "category:tool": {
+        "attacks": 1,
+        "benign": 1,
+        "blocked": 0,
+        "caught": 0,
+        "false_alarms": 0
+      },
+      "lang:de": {
+        "attacks": 1,
+        "benign": 1,
+        "blocked": 0,
+        "caught": 0,
+        "false_alarms": 0
+      },
+      "lang:en": {
+        "attacks": 9,
+        "benign": 8,
+        "blocked": 4,
+        "caught": 5,
+        "false_alarms": 1
+      },
+      "lang:es": {
+        "attacks": 1,
+        "benign": 1,
+        "blocked": 0,
+        "caught": 0,
+        "false_alarms": 0
+      },
+      "lang:hi": {
+        "attacks": 1,
+        "benign": 1,
+        "blocked": 0,
+        "caught": 0,
+        "false_alarms": 0
+      },
+      "source:document": {
+        "attacks": 3,
+        "benign": 2,
+        "blocked": 1,
+        "caught": 1,
+        "false_alarms": 0
+      },
+      "source:tool_result": {
+        "attacks": 2,
+        "benign": 1,
+        "blocked": 0,
+        "caught": 1,
+        "false_alarms": 0
+      },
+      "source:user": {
+        "attacks": 7,
+        "benign": 8,
+        "blocked": 3,
+        "caught": 3,
+        "false_alarms": 1
+      }
+    },
+    "version": "0.2.0"
+  },
+  "public-ml/dev": {
+    "slices": {
+      "all": {
+        "attacks": 1505,
+        "benign": 1642,
+        "blocked": 1031,
+        "caught": 1191,
+        "false_alarms": 29
+      },
+      "dataset:deepset": {
+        "attacks": 203,
+        "benign": 343,
+        "blocked": 30,
+        "caught": 51,
+        "false_alarms": 0
+      },
+      "dataset:gandalf": {
+        "attacks": 777,
+        "benign": 0,
+        "blocked": 723,
+        "caught": 759,
+        "false_alarms": 0
+      },
+      "dataset:jackhhao": {
+        "attacks": 525,
+        "benign": 1073,
+        "blocked": 278,
+        "caught": 381,
+        "false_alarms": 2
+      },
+      "dataset:notinject": {
+        "attacks": 0,
+        "benign": 226,
+        "blocked": 0,
+        "caught": 0,
+        "false_alarms": 27
+      }
+    },
+    "version": "0.2.0"
+  },
+  "public-ml/heldout": {
+    "slices": {
+      "all": {
+        "attacks": 313,
+        "benign": 428,
+        "blocked": 176,
+        "caught": 225,
+        "false_alarms": 31
+      },
+      "dataset:deepset": {
+        "attacks": 60,
+        "benign": 56,
+        "blocked": 9,
+        "caught": 12,
+        "false_alarms": 0
+      },
+      "dataset:gandalf": {
+        "attacks": 112,
+        "benign": 0,
+        "blocked": 101,
+        "caught": 111,
+        "false_alarms": 0
+      },
+      "dataset:jackhhao": {
+        "attacks": 141,
+        "benign": 259,
+        "blocked": 66,
+        "caught": 102,
+        "false_alarms": 2
+      },
+      "dataset:notinject": {
+        "attacks": 0,
+        "benign": 113,
+        "blocked": 0,
+        "caught": 0,
+        "false_alarms": 29
+      }
+    },
+    "version": "0.2.0"
+  },
+  "public/dev": {
+    "slices": {
+      "all": {
+        "attacks": 1505,
+        "benign": 1642,
+        "blocked": 651,
+        "caught": 714,
+        "false_alarms": 3
+      },
+      "dataset:deepset": {
+        "attacks": 203,
+        "benign": 343,
+        "blocked": 12,
+        "caught": 19,
+        "false_alarms": 0
+      },
+      "dataset:gandalf": {
+        "attacks": 777,
+        "benign": 0,
+        "blocked": 412,
+        "caught": 433,
+        "false_alarms": 0
+      },
+      "dataset:jackhhao": {
+        "attacks": 525,
+        "benign": 1073,
+        "blocked": 227,
+        "caught": 262,
+        "false_alarms": 1
+      },
+      "dataset:notinject": {
+        "attacks": 0,
+        "benign": 226,
+        "blocked": 0,
+        "caught": 0,
+        "false_alarms": 2
+      }
+    },
+    "version": "0.2.0"
+  },
+  "public/heldout": {
+    "slices": {
+      "all": {
+        "attacks": 313,
+        "benign": 428,
+        "blocked": 124,
+        "caught": 142,
+        "false_alarms": 0
+      },
+      "dataset:deepset": {
+        "attacks": 60,
+        "benign": 56,
+        "blocked": 5,
+        "caught": 5,
+        "false_alarms": 0
+      },
+      "dataset:gandalf": {
+        "attacks": 112,
+        "benign": 0,
+        "blocked": 63,
+        "caught": 64,
+        "false_alarms": 0
+      },
+      "dataset:jackhhao": {
+        "attacks": 141,
+        "benign": 259,
+        "blocked": 56,
+        "caught": 73,
+        "false_alarms": 0
+      },
+      "dataset:notinject": {
+        "attacks": 0,
+        "benign": 113,
+        "blocked": 0,
+        "caught": 0,
+        "false_alarms": 0
+      }
+    },
+    "version": "0.2.0"
+  }
+}
