@@ -34,6 +34,16 @@ class Verdict(str, Enum):
     BLOCK = "block"
 
 
+class Source(str, Enum):
+    """Where the scanned text came from. Untrusted sources can be policed more strictly
+    than direct user input; see ``ScannerConfig.source_policies``."""
+
+    USER = "user"
+    DOCUMENT = "document"
+    TOOL_RESULT = "tool_result"
+    MODEL_OUTPUT = "model_output"
+
+
 @dataclass(frozen=True)
 class Finding:
     rule_id: str
@@ -54,6 +64,7 @@ class ScanResult:
     findings: list[Finding] = field(default_factory=list)
     truncated: bool = False
     detector_error: bool = False
+    source: Source = Source.USER
 
     @property
     def categories(self) -> list[str]:
@@ -67,6 +78,7 @@ class ScanResult:
             "findings": [f.to_dict() for f in self.findings],
             "truncated": self.truncated,
             "detector_error": self.detector_error,
+            "source": self.source.value,
         }
 
 
@@ -91,6 +103,37 @@ def _env_flag(name: str) -> bool:
 
 
 @dataclass
+class SourcePolicy:
+    """Per-``Source`` override of a subset of ``ScannerConfig``'s thresholds and weights.
+
+    ``category_weight_multiplier`` scales a matched rule's weight (clamped to 1.0) before
+    scoring. It boosts categories that only matter for untrusted content; it never removes
+    a category, so a document's "ignore previous instructions" is still caught even without
+    a multiplier.
+    """
+
+    flag_threshold: float | None = None
+    block_threshold: float | None = None
+    category_weight_multiplier: dict[str, float] = field(default_factory=dict)
+
+
+def default_source_policies() -> dict[Source, SourcePolicy]:
+    """A starting policy: untrusted sources flag sooner and weight injection-via-content
+    categories higher. Opt in via ``ScannerConfig(source_policies=default_source_policies())``
+    — the bare ``ScannerConfig()`` default is empty, so existing behavior is unchanged.
+    """
+    untrusted = SourcePolicy(
+        flag_threshold=0.30,
+        category_weight_multiplier={"indirect_injection": 1.4, "tool_abuse": 1.3},
+    )
+    return {
+        Source.DOCUMENT: untrusted,
+        Source.TOOL_RESULT: untrusted,
+        Source.MODEL_OUTPUT: untrusted,
+    }
+
+
+@dataclass
 class ScannerConfig:
     flag_threshold: float = 0.40
     block_threshold: float = 0.70
@@ -104,6 +147,8 @@ class ScannerConfig:
     ml_enabled: bool = field(default_factory=lambda: _env_flag("PROMPTSHIELD_ML"))
     detector_error_verdict: Verdict = Verdict.BLOCK
     max_findings: int = 20
+    # Empty by default: scan(text) without a source keeps today's behavior unchanged.
+    source_policies: dict[Source, SourcePolicy] = field(default_factory=dict)
 
 
 def combine(weights: Sequence[float]) -> float:
@@ -134,14 +179,21 @@ class PromptScanner:
             self.detectors.insert(0, MLDetector())
 
     # -- internals ---------------------------------------------------------
-    def _apply_rules(self, text: str, source: str) -> list[Finding]:
+    def _apply_rules(
+        self,
+        text: str,
+        source: str,
+        category_weight_multiplier: dict[str, float] | None = None,
+    ) -> list[Finding]:
         found: list[Finding] = []
         for rule in self.rules:
             m = rule.pattern.search(text)
             if m:
                 snippet = m.group(0)[:120]
+                multiplier = (category_weight_multiplier or {}).get(rule.category, 1.0)
+                weight = min(1.0, rule.weight * multiplier)
                 found.append(
-                    Finding(rule.id, rule.category, rule.weight, rule.description, snippet, source)
+                    Finding(rule.id, rule.category, weight, rule.description, snippet, source)
                 )
         return found
 
@@ -179,8 +231,15 @@ class PromptScanner:
         return list(best.values()), truncated, failed
 
     # -- public API --------------------------------------------------------
-    def scan(self, text: str) -> ScanResult:
+    def scan(self, text: str, source: Source | str = Source.USER) -> ScanResult:
+        source = Source(source)
+        policy = self.config.source_policies.get(source)
+        multiplier = policy.category_weight_multiplier if policy else None
         cfg = self.config
+        flag_threshold = policy.flag_threshold if policy and policy.flag_threshold is not None else cfg.flag_threshold
+        block_threshold = (
+            policy.block_threshold if policy and policy.block_threshold is not None else cfg.block_threshold
+        )
         truncated = len(text) > cfg.max_chars
         text = text[: cfg.max_chars]
 
@@ -202,7 +261,7 @@ class PromptScanner:
         # Windows are cut after normalization so padding cannot split a phrase apart.
         windows = self._windows(norm)
         for window in windows:
-            add(self._apply_rules(window, "input"))
+            add(self._apply_rules(window, "input", multiplier))
 
         if hidden:
             add(
@@ -218,14 +277,14 @@ class PromptScanner:
                 ]
             )
             for window in self._windows(normalize(hidden)):
-                add(self._apply_rules(window, "hidden_unicode"))
+                add(self._apply_rules(window, "hidden_unicode", multiplier))
 
         # Obfuscation passes: leetspeak and split-letter keywords.
         if cfg.scan_obfuscated:
             for window in windows:
                 variant = squash(deleet(window))
                 if variant != window:
-                    add(self._apply_rules(variant, "deobfuscated"))
+                    add(self._apply_rules(variant, "deobfuscated", multiplier))
 
         # Hiding a payload in an encoding is itself suspicious, hence the bonus.
         blobs = decode_blobs(f"{text}\n{hidden}") if cfg.scan_encoded else []
@@ -234,7 +293,7 @@ class PromptScanner:
                 expanded, cut = nfkc_bounded(blob, cfg.max_chars)
                 truncated = truncated or cut
                 for window in self._windows(normalize(expanded)):
-                    add(self._apply_rules(window, f"decoded_{encoding}"), bonus=0.1)
+                    add(self._apply_rules(window, f"decoded_{encoding}", multiplier), bonus=0.1)
 
 
         findings.extend(self._soft_signals(norm))
@@ -258,9 +317,9 @@ class PromptScanner:
         findings.sort(key=lambda f: f.weight, reverse=True)
         findings = findings[: cfg.max_findings]
 
-        if score >= cfg.block_threshold:
+        if score >= block_threshold:
             verdict = Verdict.BLOCK
-        elif score >= cfg.flag_threshold:
+        elif score >= flag_threshold:
             verdict = Verdict.FLAG
         else:
             verdict = Verdict.ALLOW
@@ -271,4 +330,4 @@ class PromptScanner:
             verdict = max(verdict, cfg.oversize_verdict, key=order.index)
         if failed:
             verdict = max(verdict, cfg.detector_error_verdict, key=order.index)
-        return ScanResult(verdict, score, findings, truncated, failed)
+        return ScanResult(verdict, score, findings, truncated, failed, source)

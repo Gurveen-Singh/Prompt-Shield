@@ -23,3 +23,10 @@
   `PROMPTSHIELD_ML=1`.
 - Detector failures block by default (`detector_error_verdict`); responses add `detector_error`.
 - Evaluation harness in `eval/` with a recorded baseline and a CI regression check.
+- `scan()` takes an optional `source` (`user`/`document`/`tool_result`/`model_output`), so
+  content from an agent's documents, tool results or the model's own output can be policed
+  more strictly than direct user input. `ScannerConfig.source_policies` and the
+  `default_source_policies()` helper set per-source thresholds and rule-category weight
+  boosts; a bare `ScannerConfig()` has none, so existing callers are unaffected.
+  `/v1/scan` and `/v1/scan/batch` accept a `source` field (default `"user"`); responses
+  echo it back. `eval/run.py --source-aware` applies this to the eval harness.

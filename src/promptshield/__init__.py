@@ -6,7 +6,10 @@ from .scanner import (
     PromptScanner,
     ScannerConfig,
     ScanResult,
+    Source,
+    SourcePolicy,
     Verdict,
+    default_source_policies,
 )
 
 __all__ = [
@@ -16,6 +19,9 @@ __all__ = [
     "PromptScanner",
     "ScanResult",
     "ScannerConfig",
+    "Source",
+    "SourcePolicy",
     "Verdict",
+    "default_source_policies",
 ]
 __version__ = "0.2.0"
