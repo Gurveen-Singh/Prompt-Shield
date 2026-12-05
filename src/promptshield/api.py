@@ -4,7 +4,7 @@ Run:  uvicorn promptshield.api:app --port 8000
 Env:  PROMPTSHIELD_API_KEY   if set, requests must send header "X-API-Key"
       PROMPTSHIELD_FLAG / PROMPTSHIELD_BLOCK   override thresholds
       PROMPTSHIELD_MODEL_DIR   where the model files are
-      PROMPTSHIELD_RULES_ONLY  set to 1 to run without the ML model
+      PROMPTSHIELD_ML          set to 1 to enable the experimental ML model
 """
 from __future__ import annotations
 
@@ -116,7 +116,7 @@ def create_app(scanner: Optional[PromptScanner] = None) -> FastAPI:
 
     @api.get("/health")
     def health() -> dict:
-        return {"status": "ok", "version": __version__, "ml": not scanner.config.rules_only}
+        return {"status": "ok", "version": __version__, "ml": scanner.config.ml_enabled}
 
     @api.post("/v1/scan", response_model=ScanResponse, dependencies=[Depends(require_key)])
     def scan(req: ScanRequest) -> dict:

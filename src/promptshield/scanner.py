@@ -80,6 +80,16 @@ class Detector(Protocol):
     def detect(self, text: str) -> Sequence[Finding]: ...
 
 
+def _env_flag(name: str) -> bool:
+    value = os.environ.get(name, "").strip().lower()
+    if value in {"", "0", "false", "no", "off"}:
+        return False
+    if value in {"1", "true", "yes", "on"}:
+        return True
+    # A typo must not silently leave a protection switched off.
+    raise ValueError(f"{name} must be 0 or 1, got {value!r}")
+
+
 @dataclass
 class ScannerConfig:
     flag_threshold: float = 0.40
@@ -90,10 +100,8 @@ class ScannerConfig:
     oversize_verdict: Verdict = Verdict.BLOCK
     scan_encoded: bool = True  # base64 and hex payloads
     scan_obfuscated: bool = True
-    # Skips the ML model. Defaults to the PROMPTSHIELD_RULES_ONLY environment variable.
-    rules_only: bool = field(
-        default_factory=lambda: os.environ.get("PROMPTSHIELD_RULES_ONLY", "") in {"1", "true"}
-    )
+    # Experimental ML model, off unless enabled here or with PROMPTSHIELD_ML=1.
+    ml_enabled: bool = field(default_factory=lambda: _env_flag("PROMPTSHIELD_ML"))
     detector_error_verdict: Verdict = Verdict.BLOCK
     max_findings: int = 20
 
@@ -120,7 +128,7 @@ class PromptScanner:
             raise ValueError("window_overlap must be >= 0 and smaller than window_chars")
         self.rules = list(RULES if rules is None else rules)
         self.detectors = list(detectors)
-        if not self.config.rules_only:
+        if self.config.ml_enabled:
             from .ml import MLDetector
 
             self.detectors.insert(0, MLDetector())

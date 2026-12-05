@@ -9,7 +9,7 @@
 - The API rejects oversized texts (422) and request bodies (413).
 
 ### Changed
-- **Breaking:** requires Python 3.10+, `numpy`, `onnxruntime`, `tokenizers` and a model download.
+- **Breaking:** requires Python 3.10+.
 - **Breaking:** custom detectors receive case-preserved text, and their scores are combined by
   maximum instead of noisy-OR.
 - **Breaking:** `ScannerConfig.scan_base64` is now `scan_encoded`.
@@ -19,6 +19,7 @@
   before may no longer match.
 
 ### Added
-- Local ML classifier, on by default; rules-only mode via `PROMPTSHIELD_RULES_ONLY=1`.
+- Experimental 8-bit ML classifier, off by default; install `promptshield[ml]` and set
+  `PROMPTSHIELD_ML=1`.
 - Detector failures block by default (`detector_error_verdict`); responses add `detector_error`.
 - Evaluation harness in `eval/` with a recorded baseline and a CI regression check.

@@ -14,4 +14,3 @@ jobs:
       - run: ruff check .
       - run: pytest -q
       - run: python eval/run.py --check
-        env: { PROMPTSHIELD_RULES_ONLY: "1" }

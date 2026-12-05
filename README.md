@@ -4,8 +4,8 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 
-A **prompt-injection scanner** for Python that combines rules with a local ML classifier, with an
-optional **FastAPI** service. Put it in front of your chatbot or agent to flag or block suspicious
+A **prompt-injection scanner** for Python: dependency-free rules, an experimental local ML
+classifier you can switch on, and an optional **FastAPI** service. Put it in front of your chatbot or agent to flag or block suspicious
 input *before* it reaches the model.
 
 > **Be realistic:** no filter can catch every prompt injection. promptshield is a cheap
@@ -47,15 +47,24 @@ default (`ScannerConfig.oversize_verdict`). The API also rejects request bodies 
 ## Install
 
 ```bash
-pip install promptshield            # core library
+pip install promptshield            # rule scanner, no dependencies
 pip install "promptshield[api]"     # + FastAPI service
-python -m promptshield.model        # download the model once (about 740 MB)
 ```
 
-The model is [ProtectAI deberta-v3-base-prompt-injection-v2](https://huggingface.co/protectai/deberta-v3-base-prompt-injection-v2)
-(Apache-2.0, **English only**), pinned to one revision and checksum-verified. Startup fails if it
-is missing. Set `PROMPTSHIELD_MODEL_DIR` to choose its location, or `PROMPTSHIELD_RULES_ONLY=1`
-to run without it. The Docker image includes it.
+### ML detection (experimental, off by default)
+
+```bash
+pip install "promptshield[ml]"
+python -m promptshield.model        # downloads about 740 MB, keeps an 8-bit copy of about 244 MB
+export PROMPTSHIELD_ML=1            # or ScannerConfig(ml_enabled=True)
+```
+
+It catches many more attacks than the rules, but also flags more harmless text and is much slower.
+Measure it on your own traffic before relying on it; recorded results are in `eval/baseline.json`
+(keys ending in `-ml`). The model is
+[ProtectAI deberta-v3-base-prompt-injection-v2](https://huggingface.co/protectai/deberta-v3-base-prompt-injection-v2)
+(Apache-2.0, **English only**), pinned to one revision. If ML is enabled and the model is missing,
+startup fails. `PROMPTSHIELD_MODEL_DIR` sets its location.
 
 ## Use as a library
 
@@ -98,7 +107,7 @@ Config via environment:
 |---|---|
 | `PROMPTSHIELD_API_KEY` | If set, clients must send `X-API-Key` |
 | `PROMPTSHIELD_MODEL_DIR` | Where the model files are |
-| `PROMPTSHIELD_RULES_ONLY` | `1` runs without ML detection |
+| `PROMPTSHIELD_ML` | `1` enables the experimental ML model |
 | `PROMPTSHIELD_FLAG` / `PROMPTSHIELD_BLOCK` | Score thresholds (default 0.40 / 0.70) |
 
 Docker: `docker build -t promptshield . && docker run -p 8000:8000 promptshield`
@@ -112,7 +121,7 @@ CLI: `promptshield "ignore previous instructions"` (exit code 1 on block).
 3. **Obfuscation passes**: de-leet, de-split, decode base64/hex blobs and rescan.
 4. **Score**: findings combine with noisy-OR, so independent signals reinforce each other.
 5. **Verdict**: `allow` < 0.40 <= `flag` < 0.70 <= `block`.
-6. **Detectors**: the ML classifier is one; add others, such as an LLM judge, via the `Detector`
+6. **Detectors**: the optional ML classifier is one; add others, such as an LLM judge, via the `Detector`
    protocol. The final score is the higher of the rule score and the detector scores.
 
 ```python

@@ -1,6 +1,9 @@
-"""Pinned default model: location, checksums and download.
+"""Pinned default model: download, checksum and 8-bit quantization.
 
-Download:  python -m promptshield.model [--dir PATH]
+Set up:  python -m promptshield.model [--dir PATH]      (needs the ``ml`` extra)
+
+The source files are verified against pinned checksums, then the model is quantized on this
+machine. The quantized file's checksum is recorded next to it to detect later corruption.
 """
 from __future__ import annotations
 
@@ -17,6 +20,7 @@ FILES = {
     "tokenizer.json": "752fe5f0d5678ad563e1bd2ecc1ddf7a3ba7e2024d0ac1dba1a72975e26dff2f",
     "model.onnx": "f0ea7f239f765aedbde7c9e163a7cb38a79c5b8853d3f76db5152172047b228c",
 }
+MODEL_FILE = "model.int8.onnx"
 
 
 class ModelNotAvailable(RuntimeError):
@@ -27,7 +31,7 @@ def default_dir() -> Path:
     configured = os.environ.get("PROMPTSHIELD_MODEL_DIR")
     if configured:
         return Path(configured)
-    return Path.home() / ".cache" / "promptshield" / REVISION[:12]
+    return Path.home() / ".cache" / "promptshield" / f"{REVISION[:12]}-int8"
 
 
 def _sha256(path: Path) -> str:
@@ -38,36 +42,74 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _record(directory: Path) -> Path:
+    return directory / f"{MODEL_FILE}.sha256"
+
+
 def check(directory: Path, verify: bool = True) -> None:
     """Raise ``ModelNotAvailable`` unless every file is present (and matches its checksum)."""
-    for name, expected in FILES.items():
-        path = directory / name
-        if not path.is_file():
+    needed = ["config.json", "tokenizer.json", MODEL_FILE]
+    if verify:
+        needed.append(_record(directory).name)
+    for name in needed:
+        if not (directory / name).is_file():
             raise ModelNotAvailable(
-                f"model file {path} is missing. Run `python -m promptshield.model`, "
-                "or set PROMPTSHIELD_RULES_ONLY=1 to run without ML detection."
+                f"model file {directory / name} is missing. Run `python -m promptshield.model`, "
+                "or unset PROMPTSHIELD_ML to run without ML detection."
             )
-        if verify and _sha256(path) != expected:
-            raise ModelNotAvailable(f"checksum mismatch for {path}; delete it and download again")
+    if not verify:
+        return
+    expected = {name: FILES[name] for name in ("config.json", "tokenizer.json")}
+    expected[MODEL_FILE] = _record(directory).read_text(encoding="utf-8").strip()
+    for name, checksum in expected.items():
+        if _sha256(directory / name) != checksum:
+            raise ModelNotAvailable(
+                f"checksum mismatch for {directory / name}; delete it and run setup again"
+            )
+
+
+def _fetch(directory: Path, name: str) -> Path:
+    target, expected = directory / name, FILES[name]
+    if target.is_file() and _sha256(target) == expected:
+        return target
+    print(f"downloading {name} ...", flush=True)
+    partial = target.with_name(name + ".part")
+    url = f"https://huggingface.co/{REPO}/resolve/{REVISION}/onnx/{name}"
+    with urllib.request.urlopen(url, timeout=60) as response, partial.open("wb") as handle:
+        for block in iter(lambda: response.read(1 << 20), b""):
+            handle.write(block)
+    if _sha256(partial) != expected:
+        partial.unlink()
+        raise ModelNotAvailable(f"checksum mismatch while downloading {name}")
+    partial.replace(target)
+    return target
+
+
+def _quantize(source: Path, target: Path) -> None:
+    from onnxruntime.quantization import QuantType, quantize_dynamic
+
+    quantize_dynamic(
+        source, target, weight_type=QuantType.QInt8, per_channel=True, reduce_range=True
+    )
 
 
 def download(directory: Path | None = None) -> Path:
     directory = directory or default_dir()
     directory.mkdir(parents=True, exist_ok=True)
-    for name, expected in FILES.items():
-        target = directory / name
-        if target.is_file() and _sha256(target) == expected:
-            continue
-        print(f"downloading {name} ...", flush=True)
-        partial = target.with_suffix(target.suffix + ".part")
-        url = f"https://huggingface.co/{REPO}/resolve/{REVISION}/onnx/{name}"
-        with urllib.request.urlopen(url, timeout=60) as response, partial.open("wb") as handle:
-            for block in iter(lambda: response.read(1 << 20), b""):
-                handle.write(block)
-        if _sha256(partial) != expected:
-            partial.unlink()
-            raise ModelNotAvailable(f"checksum mismatch while downloading {name}")
-        partial.replace(target)
+    try:
+        check(directory)
+        return directory
+    except ModelNotAvailable:
+        pass
+    for name in ("config.json", "tokenizer.json"):
+        _fetch(directory, name)
+    source = _fetch(directory, "model.onnx")
+    print("quantizing to 8-bit ...", flush=True)
+    partial = directory / ("partial-" + MODEL_FILE)
+    _quantize(source, partial)
+    partial.replace(directory / MODEL_FILE)
+    _record(directory).write_text(_sha256(directory / MODEL_FILE) + "\n", encoding="utf-8")
+    source.unlink()  # about 740 MB that is no longer needed
     return directory
 
 

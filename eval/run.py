@@ -102,7 +102,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--update-baseline", action="store_true")
     args = parser.parse_args(argv)
 
-    scanner = PromptScanner(ScannerConfig(rules_only=not args.ml))
+    scanner = PromptScanner(ScannerConfig(ml_enabled=args.ml))
     suites = {"local": load_local(args.split)}
     if args.public:
         suites["public"] = [

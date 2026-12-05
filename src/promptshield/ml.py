@@ -1,10 +1,13 @@
-"""Local ML classifier (ONNX Runtime), run over overlapping token windows."""
+"""Experimental local ML classifier (ONNX Runtime) over overlapping token windows."""
 from __future__ import annotations
 
 import json
 from pathlib import Path
 
-import numpy as np
+try:
+    import numpy as np
+except ImportError as error:
+    raise ImportError('ML detection needs extra packages: pip install "promptshield[ml]"') from error
 
 from . import model
 from .scanner import Finding, InputTooLarge
@@ -22,8 +25,8 @@ class MLDetector:
         overlap: int = 64,
         batch_size: int = 8,
         max_windows: int = 64,
-        flag_probability: float = 0.9999,
-        block_probability: float = 0.999999,
+        flag_probability: float = 0.999,
+        block_probability: float = 0.99999,
         session=None,
         tokenizer=None,
         labels: list[str] | None = None,
@@ -48,7 +51,7 @@ class MLDetector:
             tokenizer.no_truncation()
             tokenizer.no_padding()
             session = onnxruntime.InferenceSession(
-                str(directory / "model.onnx"), providers=["CPUExecutionProvider"]
+                str(directory / model.MODEL_FILE), providers=["CPUExecutionProvider"]
             )
 
         self.session, self.tokenizer = session, tokenizer
