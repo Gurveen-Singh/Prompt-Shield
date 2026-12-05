@@ -4,11 +4,11 @@ The core has no third-party dependencies, so it can be embedded anywhere.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field, asdict
+from dataclasses import asdict, dataclass, field
 from enum import Enum
 from typing import Protocol, Sequence
 
-from .normalize import normalize, deleet, squash, decode_base64_blobs
+from .normalize import decode_base64_blobs, deleet, normalize, squash
 from .rules import RULES, SOFT_KEYWORDS, Rule
 
 
