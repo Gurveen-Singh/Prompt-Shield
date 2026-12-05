@@ -3,8 +3,9 @@ loader for a JSON policy file. PromptScanner, OutputGuard and ToolGuard all stay
 independently constructible without ever touching PolicyConfig - this is a convenience,
 not a required layer.
 
-TOML support is deferred: ``tomllib`` is stdlib only from Python 3.11, and this project
-otherwise requires no new mandatory dependencies at 3.10.
+TOML support is deferred, not yet implemented (``tomllib`` is stdlib as of this
+project's Python 3.11 floor, so it's no longer blocked by a dependency concern -
+just not built).
 """
 from __future__ import annotations
 

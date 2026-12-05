@@ -57,6 +57,16 @@ bypass that lets a known attack pattern slip through undetected, or an issue in 
 service itself), please follow [SECURITY.md](SECURITY.md) instead of opening a public
 issue.
 
+## Versioning
+
+promptshield follows [Semantic Versioning](https://semver.org) once it reaches `1.0.0`.
+Before that, a `0.x.0` bump may still carry breaking changes — each one is called out in
+`CHANGELOG.md` and listed, consolidated, in [MIGRATING.md](MIGRATING.md).
+
+`1.0.0` is reserved for when ML detection meets the recall/false-positive/latency targets
+in the README's Roadmap — not just when the service-hardening work is done. See that
+section for the current numbers against those targets.
+
 ## Code of Conduct
 
 This project follows the [Code of Conduct](CODE_OF_CONDUCT.md). By participating, you're

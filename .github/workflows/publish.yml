@@ -1,0 +1,72 @@
+name: Publish
+
+# PyPI trusted publishing needs one-time setup before this can succeed: on PyPI's
+# project settings (or when creating the project for the first time), add a trusted
+# publisher with this repo, workflow filename "publish.yml", and environment "pypi"
+# (and separately "testpypi" pointing at test.pypi.org, for the dry-run job below).
+# See https://docs.pypi.org/trusted-publishers/
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch: {} # manual dry-run against TestPyPI, see test-publish below
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install build
+      - run: python -m build
+      - uses: actions/upload-artifact@v4
+        with: { name: dist, path: dist/ }
+
+  sbom:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: anchore/sbom-action@v0
+        with:
+          path: .
+          format: cyclonedx-json
+          output-file: sbom-package.cyclonedx.json
+          upload-release-assets: ${{ github.event_name == 'release' }}
+      - name: Build the default (rules-only) image
+        run: docker build -t promptshield:sbom-default .
+      - uses: anchore/sbom-action@v0
+        with:
+          image: promptshield:sbom-default
+          format: cyclonedx-json
+          output-file: sbom-image-default.cyclonedx.json
+          upload-release-assets: ${{ github.event_name == 'release' }}
+      # The ML image needs the onnxruntime/model.onnx install step and is a much
+      # heavier build; left out of this CI job to keep release builds fast. Generate
+      # it locally with `syft promptshield:ml` before a release if you need it.
+
+  publish:
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write # OIDC trusted publishing; no API token stored anywhere
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: dist, path: dist/ }
+      - uses: pypa/gh-action-pypi-publish@release/v1
+
+  test-publish:
+    if: github.event_name == 'workflow_dispatch'
+    needs: build
+    runs-on: ubuntu-latest
+    environment: testpypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: dist, path: dist/ }
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/

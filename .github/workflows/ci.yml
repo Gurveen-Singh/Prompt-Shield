@@ -5,12 +5,14 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python: ["3.10", "3.13"]
+        python: ["3.11", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "${{ matrix.python }}" }
-      - run: pip install -e ".[dev]"
+      - run: pip install -r requirements-dev.lock.txt -e .
       - run: ruff check .
       - run: pytest -q
       - run: python eval/run.py --check
+      - run: pip install pip-audit && pip-audit -r requirements-dev.lock.txt
+        if: matrix.python == '3.13'
