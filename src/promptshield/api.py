@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import hmac
 import os
-from typing import Annotated, Optional
+from typing import Annotated, Literal, Optional
 
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.responses import JSONResponse
@@ -22,6 +22,7 @@ from .scanner import PromptScanner, ScannerConfig
 MAX_BATCH = 100
 MAX_TEXT_CHARS = ScannerConfig().max_chars
 MAX_BODY_BYTES = 2_000_000
+SourceLiteral = Literal["user", "document", "tool_result", "model_output"]
 
 
 class BodySizeLimit:
@@ -58,12 +59,18 @@ class ScanRequest(BaseModel):
         max_length=MAX_TEXT_CHARS,
         description="The user prompt (or untrusted content) to scan.",
     )
+    source: SourceLiteral = Field(
+        "user",
+        description="Where this text came from. Non-user sources can be policed more"
+        " strictly; see ScannerConfig.source_policies.",
+    )
 
 
 class BatchScanRequest(BaseModel):
     texts: list[Annotated[str, Field(max_length=MAX_TEXT_CHARS)]] = Field(
         ..., max_length=MAX_BATCH
     )
+    source: SourceLiteral = "user"
 
 
 class FindingModel(BaseModel):
@@ -82,6 +89,7 @@ class ScanResponse(BaseModel):
     findings: list[FindingModel]
     truncated: bool
     detector_error: bool
+    source: str
 
 
 class BatchScanResponse(BaseModel):
@@ -120,11 +128,11 @@ def create_app(scanner: Optional[PromptScanner] = None) -> FastAPI:
 
     @api.post("/v1/scan", response_model=ScanResponse, dependencies=[Depends(require_key)])
     def scan(req: ScanRequest) -> dict:
-        return scanner.scan(req.text).to_dict()
+        return scanner.scan(req.text, source=req.source).to_dict()
 
     @api.post("/v1/scan/batch", response_model=BatchScanResponse, dependencies=[Depends(require_key)])
     def scan_batch(req: BatchScanRequest) -> dict:
-        return {"results": [scanner.scan(t).to_dict() for t in req.texts]}
+        return {"results": [scanner.scan(t, source=req.source).to_dict() for t in req.texts]}
 
     return api
 

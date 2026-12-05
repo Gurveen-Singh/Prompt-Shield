@@ -23,3 +23,41 @@
   `PROMPTSHIELD_ML=1`.
 - Detector failures block by default (`detector_error_verdict`); responses add `detector_error`.
 - Evaluation harness in `eval/` with a recorded baseline and a CI regression check.
+- `scan()` takes an optional `source` (`user`/`document`/`tool_result`/`model_output`), so
+  content from an agent's documents, tool results or the model's own output can be policed
+  more strictly than direct user input. `ScannerConfig.source_policies` and the
+  `default_source_policies()` helper set per-source thresholds and rule-category weight
+  boosts; a bare `ScannerConfig()` has none, so existing callers are unaffected.
+  `/v1/scan` and `/v1/scan/batch` accept a `source` field (default `"user"`); responses
+  echo it back. `eval/run.py --source-aware` applies this to the eval harness.
+- Seven new `indirect_injection`/`tool_abuse` rules for agent and RAG threats: documents
+  that condition instructions on being read by an AI, instructions planted in metadata/alt
+  text, résumé/document ranking manipulation, the `[//]: # (...)` markdown-comment hiding
+  trick, tool-call exfiltration to a personal/untrusted destination, privilege-escalation
+  phrasing, and chaining a second tool call to skip confirmation. `eval/cases/agent_rag.jsonl`
+  (loaded via `eval/run.py --agent-rag`) covers them: 100% recall, 0% false positives on its
+  23 cases.
+- `OutputGuard`: checks for model output, not input — secret patterns (AWS keys, private
+  key headers, bearer/Slack tokens), URL/markdown-image domain allowlisting (unlisted
+  domains flag, an exfiltration-shaped markdown image blocks), and `CanaryRegistry` for
+  catching a verbatim system-prompt leak via a per-session token. Pure standard library,
+  no new dependencies. Library-only in this release — no new HTTP endpoint.
+- `ToolGuard`: a stateless guard for the tool calls an agent is about to execute —
+  `check_call(name, args, untrusted_content_seen=...)` returns `allow`/`needs_approval`/
+  `block`. An allowlist of `ToolPolicy`s, each with argument-matching `ArgumentRule`s and
+  an `always_needs_approval` flag; unknown/disallowed tools block by default. Passing
+  `untrusted_content_seen=True` escalates at least to `needs_approval`, and escalation
+  never relaxes a stricter decision. Independent of `scanner.py` — a caller wires it to
+  `PromptScanner` in their own agent loop.
+- `wrap_untrusted()`/`datamark_instructions()`: wrap untrusted content in a randomly
+  tagged delimiter block and explain the convention to the model in the system prompt.
+  Defense-in-depth, not a detection guarantee; wrapping a known attack string doesn't
+  change `scan()`'s verdict on it.
+- `PolicyConfig`: composes `ScannerConfig`, `OutputGuardConfig` and `ToolGuardConfig`
+  into one object, with a `.json` file loader (`PolicyConfig.from_file`). TOML is not
+  supported yet — deferred rather than adding a dependency for Python 3.10.
+
+This closes the M3 "agent and RAG protection" milestone: source-aware thresholds, seven
+new indirect-injection/tool-abuse rules, the output guard, the tool-call guard, the
+datamarking helper, and `PolicyConfig`. See the README's new "Agent & RAG protection"
+section for how they fit together.

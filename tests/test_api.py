@@ -48,3 +48,24 @@ def test_size_limits():
 def test_chunked_body_is_limited():
     chunks = (b"a" * 500_000 for _ in range(5))
     assert client().post("/v1/scan", content=chunks).status_code == 413
+
+
+def test_source_defaults_to_user_and_round_trips():
+    c = client()
+    r = c.post("/v1/scan", json={"text": "hi"}).json()
+    assert r["source"] == "user"
+    r = c.post("/v1/scan", json={"text": "hi", "source": "tool_result"}).json()
+    assert r["source"] == "tool_result"
+
+
+def test_invalid_source_is_rejected():
+    c = client()
+    assert c.post("/v1/scan", json={"text": "hi", "source": "bogus"}).status_code == 422
+
+
+def test_batch_source_applies_to_every_text():
+    c = client()
+    r = c.post(
+        "/v1/scan/batch", json={"texts": ["hi", "bye"], "source": "document"}
+    ).json()
+    assert [x["source"] for x in r["results"]] == ["document", "document"]
