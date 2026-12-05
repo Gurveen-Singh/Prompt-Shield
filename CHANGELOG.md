@@ -9,6 +9,18 @@
 - A concurrency limit (`PROMPTSHIELD_MAX_CONCURRENCY`, default 8), returning 429 once
   exceeded, to protect the slow ML path from pile-ups. Rate limiting (as opposed to this
   concurrency limit) still belongs at a reverse proxy, not in-app.
+- `GET /ready`, separate from `/health`: runs a real scan and returns 503 if it fails,
+  catching a model that loaded at startup but can no longer serve inference.
+- `GET /metrics` in Prometheus format, present only if the new `promptshield[metrics]`
+  extra (`prometheus_client`) is installed; 404 otherwise. Tracks scan verdicts by
+  verdict/source, detector errors, and scan latency.
+- Structured JSON request logging (`promptshield.api` logger): one line per scan with
+  verdict/score/source/timing, never the scanned text or a finding's matched snippet.
+  Only `flag`/`block` verdicts log by default; `PROMPTSHIELD_MONITOR_MODE=1` logs every
+  verdict, for auditing real traffic before trusting the service to block anything.
+- `Finding.match` is redacted in API responses by default (`PROMPTSHIELD_REDACT_FINDINGS=0`
+  to turn it off) — a secrets-exfiltration finding's match can itself contain part of a
+  leaked secret. The library's `scan()` is unaffected; this is an API-response-only change.
 
 ## 0.2.0 (unreleased)
 

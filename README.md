@@ -101,8 +101,10 @@ curl -s localhost:8000/v1/scan -H 'content-type: application/json' \
 }
 ```
 
-Endpoints: `GET /health`, `POST /v1/scan`, `POST /v1/scan/batch` (max 100 texts).
-Interactive docs at `/docs`.
+Endpoints: `GET /health` (liveness), `GET /ready` (runs a real scan; 503 if the scanner
+can't currently serve one), `POST /v1/scan`, `POST /v1/scan/batch` (max 100 texts), and
+`GET /metrics` (Prometheus format, only present if `promptshield[metrics]` is installed;
+404 otherwise). Interactive docs at `/docs`.
 
 Config via environment:
 
@@ -114,10 +116,19 @@ Config via environment:
 | `PROMPTSHIELD_FLAG` / `PROMPTSHIELD_BLOCK` | Score thresholds (default 0.40 / 0.70) |
 | `PROMPTSHIELD_REQUEST_TIMEOUT_S` | Per-request scan timeout in seconds (default 10). Returns 504 past this. |
 | `PROMPTSHIELD_MAX_CONCURRENCY` | Concurrent scans allowed before returning 429 (default 8). |
+| `PROMPTSHIELD_REDACT_FINDINGS` | `0` returns each finding's full matched text instead of `[redacted, N chars]` (default on). |
+| `PROMPTSHIELD_MONITOR_MODE` | `1` logs every verdict, including `allow` (default: only `flag`/`block` are logged). |
 
 Auth is opt-in — set `PROMPTSHIELD_API_KEY` before exposing this service beyond your own
 machine. Request-rate limiting (as opposed to the concurrency limit above) isn't done
 in-app; put a reverse proxy or gateway in front of it for that.
+
+Every logged scan is one JSON line (via the `promptshield.api` logger) with the verdict,
+score, source, and timing — never the scanned text or a finding's matched snippet, even
+with redaction turned off. `Finding.match` in API responses is redacted by default for
+the same reason: a secrets-exfiltration finding's match can itself contain part of the
+leaked secret. The library (calling `scan()` directly in Python) always returns the full
+match — this redaction is an API-response decision only.
 
 Docker: `docker build -t promptshield . && docker run -p 8000:8000 promptshield`
 

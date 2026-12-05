@@ -8,24 +8,43 @@ Env:  PROMPTSHIELD_API_KEY   if set, requests must send header "X-API-Key"
       PROMPTSHIELD_ML          set to 1 to enable the experimental ML model
       PROMPTSHIELD_REQUEST_TIMEOUT_S   per-request scan timeout (default 10)
       PROMPTSHIELD_MAX_CONCURRENCY     concurrent scans allowed (default 8)
+      PROMPTSHIELD_REDACT_FINDINGS     0 to return full Finding.match text (default 1)
+      PROMPTSHIELD_MONITOR_MODE        1 to log every verdict, not just flag/block
 
 Rate limiting (requests per client over time) isn't done here — put this service
-behind a reverse proxy or gateway for that.
+behind a reverse proxy or gateway for that. Install the ``metrics`` extra
+(``prometheus_client``) for ``GET /metrics``; without it, that route 404s.
 """
 from __future__ import annotations
 
 import asyncio
 import hmac
+import json
+import logging
 import os
 import threading
+import time
 from typing import Annotated, Literal, Optional
 
-from fastapi import Depends, FastAPI, Header, HTTPException
-from fastapi.responses import JSONResponse
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 
 from . import __version__
 from .scanner import PromptScanner, ScannerConfig
+
+try:
+    from prometheus_client import (
+        CONTENT_TYPE_LATEST,
+        CollectorRegistry,
+        Counter,
+        Histogram,
+        generate_latest,
+    )
+except ImportError:
+    CollectorRegistry = None  # the metrics extra isn't installed
+
+logger = logging.getLogger("promptshield.api")
 
 MAX_BATCH = 100
 MAX_TEXT_CHARS = ScannerConfig().max_chars
@@ -101,6 +120,92 @@ async def _run_with_timeout(fn, timeout_s: float):
         raise HTTPException(status_code=504, detail="scan timed out") from None
 
 
+class Metrics:
+    """Prometheus counters/histogram, one registry per app so repeated ``create_app()``
+    calls (e.g. in tests) don't collide on the default global registry.
+    """
+
+    def __init__(self) -> None:
+        self.registry = CollectorRegistry()
+        self.verdict_total = Counter(
+            "promptshield_scan_verdicts_total",
+            "Scans by verdict and source.",
+            ["verdict", "source"],
+            registry=self.registry,
+        )
+        self.detector_errors_total = Counter(
+            "promptshield_detector_errors_total",
+            "Scans where a detector failed.",
+            registry=self.registry,
+        )
+        self.scan_duration_seconds = Histogram(
+            "promptshield_scan_duration_seconds",
+            "Time spent in a /v1/scan or /v1/scan/batch call.",
+            registry=self.registry,
+        )
+
+    def record(self, result: dict, duration_s: float) -> None:
+        self.verdict_total.labels(verdict=result["verdict"], source=result["source"]).inc()
+        if result.get("detector_error"):
+            self.detector_errors_total.inc()
+        self.scan_duration_seconds.observe(duration_s)
+
+
+def _redact_findings(result: dict) -> dict:
+    """Replace each finding's matched snippet with its length. A secrets-exfiltration
+    finding's match can itself contain part of the leaked secret, so this is the API's
+    default; the library (``scan()`` called directly) always returns the full text.
+    """
+    for finding in result.get("findings", ()):
+        finding["match"] = f"[redacted, {len(finding['match'])} chars]"
+    return result
+
+
+def _log_scan(*, method: str, path: str, duration_s: float, result: dict) -> None:
+    """One JSON line, never the raw scanned text or a finding's matched snippet."""
+    logger.info(
+        json.dumps(
+            {
+                "event": "scan",
+                "method": method,
+                "path": path,
+                "status": 200,
+                "duration_ms": round(duration_s * 1000, 2),
+                "verdict": result["verdict"],
+                "score": result["score"],
+                "source": result["source"],
+                "truncated": result["truncated"],
+                "detector_error": result["detector_error"],
+            }
+        )
+    )
+
+
+def _worst_verdict(verdicts: list[str]) -> str:
+    order = ["allow", "flag", "block"]
+    return max(verdicts, key=order.index) if verdicts else "allow"
+
+
+def _log_scan_batch(*, method: str, path: str, duration_s: float, results: list[dict]) -> None:
+    verdicts = [r["verdict"] for r in results]
+    logger.info(
+        json.dumps(
+            {
+                "event": "scan_batch",
+                "method": method,
+                "path": path,
+                "status": 200,
+                "duration_ms": round(duration_s * 1000, 2),
+                "count": len(results),
+                "worst_verdict": _worst_verdict(verdicts),
+                "verdicts": verdicts,
+                "source": results[0]["source"] if results else None,
+                "detector_error": any(r.get("detector_error") for r in results),
+            }
+        )
+    )
+
+
 class ScanRequest(BaseModel):
     text: str = Field(
         ...,
@@ -153,12 +258,20 @@ def _config_from_env() -> ScannerConfig:
     return cfg
 
 
+def _env_flag(name: str, default: bool) -> bool:
+    value = os.environ.get(name)
+    return default if value is None else value.strip().lower() not in {"0", "false", "no", "off"}
+
+
 def create_app(scanner: Optional[PromptScanner] = None) -> FastAPI:
     scanner = scanner or PromptScanner(_config_from_env())
     timeout_s = float(os.environ.get("PROMPTSHIELD_REQUEST_TIMEOUT_S", DEFAULT_REQUEST_TIMEOUT_S))
     limiter = ConcurrencyLimiter(
         int(os.environ.get("PROMPTSHIELD_MAX_CONCURRENCY", DEFAULT_MAX_CONCURRENCY))
     )
+    redact_findings = _env_flag("PROMPTSHIELD_REDACT_FINDINGS", default=True)
+    monitor_mode = _env_flag("PROMPTSHIELD_MONITOR_MODE", default=False)
+    metrics = Metrics() if CollectorRegistry is not None else None
     api = FastAPI(
         title="promptshield",
         version=__version__,
@@ -187,26 +300,65 @@ def create_app(scanner: Optional[PromptScanner] = None) -> FastAPI:
     def health() -> dict:
         return {"status": "ok", "version": __version__, "ml": scanner.config.ml_enabled}
 
+    @api.get("/ready")
+    def ready() -> dict:
+        """Unlike /health, actually runs a scan — catches a model that loaded at
+        startup but can no longer serve inference (e.g. a corrupted file discovered
+        only on first real use)."""
+        try:
+            scanner.scan("promptshield readiness check", source="user")
+        except Exception as error:
+            raise HTTPException(status_code=503, detail="scanner not ready") from error
+        return {"status": "ready", "ml": scanner.config.ml_enabled}
+
+    if metrics is not None:
+
+        @api.get("/metrics")
+        def metrics_endpoint() -> Response:
+            return Response(generate_latest(metrics.registry), media_type=CONTENT_TYPE_LATEST)
+
     @api.post(
         "/v1/scan",
         response_model=ScanResponse,
         dependencies=[Depends(require_key), Depends(limit_concurrency)],
     )
-    async def scan(req: ScanRequest) -> dict:
-        return await _run_with_timeout(
+    async def scan(req: ScanRequest, request: Request) -> dict:
+        start = time.perf_counter()
+        result = await _run_with_timeout(
             lambda: scanner.scan(req.text, source=req.source).to_dict(), timeout_s
         )
+        duration_s = time.perf_counter() - start
+        if metrics is not None:
+            metrics.record(result, duration_s)
+        if monitor_mode or result["verdict"] != "allow":
+            _log_scan(method=request.method, path=request.url.path, duration_s=duration_s, result=result)
+        if redact_findings:
+            result = _redact_findings(result)
+        return result
 
     @api.post(
         "/v1/scan/batch",
         response_model=BatchScanResponse,
         dependencies=[Depends(require_key), Depends(limit_concurrency)],
     )
-    async def scan_batch(req: BatchScanRequest) -> dict:
+    async def scan_batch(req: BatchScanRequest, request: Request) -> dict:
         def run() -> dict:
             return {"results": [scanner.scan(t, source=req.source).to_dict() for t in req.texts]}
 
-        return await _run_with_timeout(run, timeout_s)
+        start = time.perf_counter()
+        response = await _run_with_timeout(run, timeout_s)
+        duration_s = time.perf_counter() - start
+        results = response["results"]
+        if metrics is not None:
+            for result in results:
+                metrics.record(result, duration_s / max(len(results), 1))
+        if monitor_mode or any(r["verdict"] != "allow" for r in results):
+            _log_scan_batch(
+                method=request.method, path=request.url.path, duration_s=duration_s, results=results
+            )
+        if redact_findings:
+            response["results"] = [_redact_findings(r) for r in results]
+        return response
 
     return api
 
