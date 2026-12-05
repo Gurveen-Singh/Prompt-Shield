@@ -108,10 +108,16 @@ Config via environment:
 
 | Variable | Meaning |
 |---|---|
-| `PROMPTSHIELD_API_KEY` | If set, clients must send `X-API-Key` |
+| `PROMPTSHIELD_API_KEY` | If set, clients must send `X-API-Key`. Comma-separate multiple keys to rotate them without downtime. |
 | `PROMPTSHIELD_MODEL_DIR` | Where the model files are |
 | `PROMPTSHIELD_ML` | `1` enables the experimental ML model |
 | `PROMPTSHIELD_FLAG` / `PROMPTSHIELD_BLOCK` | Score thresholds (default 0.40 / 0.70) |
+| `PROMPTSHIELD_REQUEST_TIMEOUT_S` | Per-request scan timeout in seconds (default 10). Returns 504 past this. |
+| `PROMPTSHIELD_MAX_CONCURRENCY` | Concurrent scans allowed before returning 429 (default 8). |
+
+Auth is opt-in — set `PROMPTSHIELD_API_KEY` before exposing this service beyond your own
+machine. Request-rate limiting (as opposed to the concurrency limit above) isn't done
+in-app; put a reverse proxy or gateway in front of it for that.
 
 Docker: `docker build -t promptshield . && docker run -p 8000:8000 promptshield`
 

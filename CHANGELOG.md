@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0 (unreleased)
+
+### Added
+- Multiple/rotating API keys: `PROMPTSHIELD_API_KEY` accepts a comma-separated list.
+- Per-request scan timeout (`PROMPTSHIELD_REQUEST_TIMEOUT_S`, default 10s), returning 504.
+  Bounds response time only — a CPU-bound scan already running in a thread isn't killed.
+- A concurrency limit (`PROMPTSHIELD_MAX_CONCURRENCY`, default 8), returning 429 once
+  exceeded, to protect the slow ML path from pile-ups. Rate limiting (as opposed to this
+  concurrency limit) still belongs at a reverse proxy, not in-app.
+
 ## 0.2.0 (unreleased)
 
 ### Security
