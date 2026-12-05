@@ -251,7 +251,22 @@ scanner = PromptScanner(detectors=[MyClassifier()])
 - Educational questions about injection can occasionally score as `flag`; tune thresholds.
 - Treat results as signals, not proof.
 
+See [THREAT_MODEL.md](THREAT_MODEL.md) for the full picture of what this does and
+doesn't protect against, and [DEPLOYMENT.md](DEPLOYMENT.md) for how to run the service.
+
 ## Roadmap
+
+**`1.0.0` is reserved for when ML detection meets these targets** (or they're explicitly
+revised) — not just when service-hardening work is done. Current numbers, measured on
+held-out public data (`eval/baseline.json` has the full breakdown):
+
+| | Target | Rules only | With ML |
+|---|---|---|---|
+| Recall | ≥ 90% | 45.4% | 62.3% |
+| False-positive rate | ≤ 2% | 0% | 2.8% |
+| p95 latency | ≤ 150ms | < 1ms | ~1,880ms |
+
+Until then:
 
 - Multilingual rules and a labelled evaluation set (precision/recall in CI)
 - Better calibration and multilingual ML detection
