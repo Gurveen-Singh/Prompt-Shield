@@ -3,14 +3,15 @@
 See [MIGRATING.md](MIGRATING.md) for a consolidated, version-by-version list of every
 breaking change below.
 
-## 0.3.0 (unreleased)
+## 0.2.0 (unreleased)
 
-0.1.0 was never tagged past an initial commit and 0.2.0 was never tagged at all, so this
-is the first real release — it folds in everything built since 0.1.0. See `MIGRATING.md`
-for the complete breaking-change list if you have an 0.1.0 install to upgrade from.
+Nothing has been tagged or published before this — "0.1.0" only ever existed as an
+initial commit message, never a release. This is the first real release, and it folds
+in everything built since that initial commit. See `MIGRATING.md` for the complete
+breaking-change list if you installed directly from an old commit.
 
 ### Breaking
-- Requires Python 3.10+.
+- Requires Python 3.11+ (raised from 3.10 during this release — see below).
 - Custom detectors receive case-preserved text, and their scores are combined by
   maximum instead of noisy-OR.
 - `ScannerConfig.scan_base64` is now `scan_encoded`.
@@ -67,7 +68,8 @@ for the complete breaking-change list if you have an 0.1.0 install to upgrade fr
   change `scan()`'s verdict on it.
 - `PolicyConfig`: composes `ScannerConfig`, `OutputGuardConfig` and `ToolGuardConfig`
   into one object, with a `.json` file loader (`PolicyConfig.from_file`). TOML is not
-  supported yet — deferred rather than adding a dependency for Python 3.10.
+  supported yet — not blocked by a dependency concern now that the floor is 3.11
+  (`tomllib` is stdlib there), just not built.
 
 ### Added — service
 - Multiple/rotating API keys: `PROMPTSHIELD_API_KEY` accepts a comma-separated list.
@@ -94,13 +96,14 @@ for the complete breaking-change list if you have an 0.1.0 install to upgrade fr
   TestPyPI instead. Generates a CycloneDX SBOM for the built package and the default
   Docker image (not the `ml` image — build that one's SBOM locally if needed).
   **Needs one-time manual setup** on PyPI's project settings before it can run.
-- `requirements-dev.lock.txt`: pinned, individually Linux/cp310-cp313-wheel-verified
-  versions for the `dev` extra; CI installs from this instead of `pyproject.toml`'s open
-  ranges, and runs `pip-audit` against it. (The newest `numpy`/`onnxruntime` available
-  when this was generated had dropped wheels for Python 3.10/3.11 — both are pinned to
-  slightly older versions that still cover the full CI matrix; see the lock file's own
-  comments.)
-- CI matrix expanded to Python 3.10, 3.11, 3.12, 3.13.
+- `requirements-dev.lock.txt`: pinned, individually Linux/cp311-cp313-wheel-verified
+  versions for the `dev` extra, each also checked against the OSV vulnerability
+  database; CI installs from this instead of `pyproject.toml`'s open ranges, and runs
+  `pip-audit` against it. `numpy`/`onnxruntime` are pinned slightly below latest to
+  keep wheel coverage across the full CI matrix. `filelock` needing a security fix that
+  only ships for Python 3.11+ is the reason this release's Python floor moved from 3.10
+  to 3.11 — see `MIGRATING.md`.
+- CI matrix expanded to Python 3.11, 3.12, 3.13.
 - `THREAT_MODEL.md` and `DEPLOYMENT.md`: what this protects against and doesn't, and how
   to run the service safely.
 - Versioning policy documented in `CONTRIBUTING.md`; every breaking change above is

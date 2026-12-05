@@ -39,7 +39,7 @@ safe."
   obfuscation (encoding, look-alike characters, leetspeak, split letters, hidden Unicode
   tag characters).
 - **Rules-only recall on held-out public data: 45.4%**, with **0% false positives** on
-  428 benign samples (measured on 0.3.0; see `eval/baseline.json` for current numbers —
+  428 benign samples (measured on 0.2.0; see `eval/baseline.json` for current numbers —
   these drift as rules change, so trust that file over this document if they disagree).
   Rules are tuned to be stingy with false positives at the cost of missing paraphrased
   or non-English attacks.

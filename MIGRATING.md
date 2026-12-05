@@ -1,12 +1,19 @@
 # Migration guide
 
-Breaking changes only, consolidated from `CHANGELOG.md`. If you're upgrading across
-several versions at once, read every section in between — each one assumes the
-previous version's behavior as its starting point.
+Breaking changes only, consolidated from `CHANGELOG.md`. Nothing has ever been tagged
+or published before 0.2.0 — "0.1.0" only ever existed as an initial commit message, not
+a release — so this is a single list of everything that changed since that commit, for
+anyone who installed directly from an old git ref rather than a real release.
 
-## 0.1.0 → 0.2.0
+## Breaking changes in 0.2.0 (first release)
 
-- **Python 3.9 is no longer supported.** Requires Python 3.10+.
+- **Requires Python 3.11+.** Dropped first 3.9, then 3.10, over the course of this
+  release. The 3.10→3.11 move specifically isn't a stylistic bump: `filelock` (pulled
+  in by the `ml` extra's `huggingface_hub` dependency) has 17 known advisories —
+  local-user lock-file tampering, low severity but real — all fixed only in
+  `filelock>=4.2.1`, and that release dropped Python 3.10 support entirely. There is no
+  version of `filelock` that both supports 3.10 and has the fix, so the floor moved
+  instead of shipping a known-vulnerable pin.
 - **`ScannerConfig.scan_base64` is renamed to `scan_encoded`** (it now also controls hex
   decoding, not just base64).
 - **`ScannerConfig.max_chars` is now a hard limit, not a soft truncation point.** Default
@@ -23,9 +30,6 @@ previous version's behavior as its starting point.
   `ScanResult`/the API response gained a `detector_error` field. A detector that used to
   fail silently (if you were catching its exceptions yourself) now affects the verdict
   unless you set `detector_error_verdict=Verdict.ALLOW` explicitly.
-
-## 0.2.0 → 0.3.0
-
 - **`Finding.match` is redacted by default in API responses** (`/v1/scan`,
   `/v1/scan/batch`) — each finding's matched snippet becomes `"[redacted, N chars]"`.
   If you were reading `match` from API responses (e.g. to show *why* something was
