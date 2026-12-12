@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "promptshield"
+name = "prompt-shield"
 version = "0.2.0"
 description = "Lightweight, layered prompt-injection scanner with a FastAPI service."
 readme = "README.md"

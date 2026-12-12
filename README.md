@@ -48,14 +48,14 @@ default (`ScannerConfig.oversize_verdict`). The API also rejects request bodies 
 ## Install
 
 ```bash
-pip install promptshield            # rule scanner, no dependencies
-pip install "promptshield[api]"     # + FastAPI service
+pip install prompt-shield            # rule scanner, no dependencies
+pip install "prompt-shield[api]"     # + FastAPI service
 ```
 
 ### ML detection (experimental, off by default)
 
 ```bash
-pip install "promptshield[ml]"
+pip install "prompt-shield[ml]"
 python -m promptshield.model        # downloads about 740 MB, keeps an 8-bit copy of about 244 MB
 export PROMPTSHIELD_ML=1            # or ScannerConfig(ml_enabled=True)
 ```
