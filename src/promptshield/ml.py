@@ -25,8 +25,8 @@ class MLDetector:
         overlap: int = 64,
         batch_size: int = 8,
         max_windows: int = 64,
-        flag_probability: float = 0.999,
-        block_probability: float = 0.99999,
+        flag_probability: float = 0.998,
+        block_probability: float = 0.9999,
         session=None,
         tokenizer=None,
         labels: list[str] | None = None,
@@ -40,6 +40,8 @@ class MLDetector:
         self.flag_probability, self.block_probability = flag_probability, block_probability
 
         if session is None:
+            import os
+
             import onnxruntime
             from tokenizers import Tokenizer
 
@@ -50,8 +52,15 @@ class MLDetector:
             tokenizer = Tokenizer.from_file(str(directory / "tokenizer.json"))
             tokenizer.no_truncation()
             tokenizer.no_padding()
+            # Defaults under-use the machine: cap intra-op threads to the core count (ONNX
+            # Runtime's own default can over-subscribe on some platforms) and turn on all
+            # graph optimizations, which are off by default for InferenceSession.
+            options = onnxruntime.SessionOptions()
+            options.intra_op_num_threads = os.cpu_count() or 1
+            options.graph_optimization_level = onnxruntime.GraphOptimizationLevel.ORT_ENABLE_ALL
             session = onnxruntime.InferenceSession(
-                str(directory / model.MODEL_FILE), providers=["CPUExecutionProvider"]
+                str(directory / model.MODEL_FILE), sess_options=options,
+                providers=["CPUExecutionProvider"],
             )
 
         self.session, self.tokenizer = session, tokenizer
@@ -76,11 +85,17 @@ class MLDetector:
         probs = exp / exp.sum(axis=1, keepdims=True)
         return probs[:, self.attack_ids].sum(axis=1).tolist()
 
-    def detect(self, text: str) -> list[Finding]:
+    def _best_score(self, text: str) -> tuple[float, int, object]:
+        """Highest attack probability across this text's windows, and where it was found.
+
+        Split out from ``detect()`` so a calibration pass (see ``eval/calibrate_ml.py``) can
+        sweep ``flag_probability``/``block_probability`` against recorded scores without
+        re-running the model once per threshold.
+        """
         encoding = self.tokenizer.encode(text, add_special_tokens=False)
         tokens = encoding.ids
         if not tokens:
-            return []
+            return 0.0, 0, encoding
         size = self.window - 2
         step = size - self.overlap
         starts = range(0, max(len(tokens) - self.overlap, 1), step)
@@ -94,6 +109,16 @@ class MLDetector:
             for start, score in zip(batch, self._probabilities(windows)):
                 if score > best_score:
                     best_score, best_start = score, start
+            # Already at the highest severity this detector can report: later windows
+            # can only confirm it, so stop scanning instead of paying for the rest.
+            if best_score >= self.block_probability:
+                break
+        return best_score, best_start, encoding
+
+    def detect(self, text: str) -> list[Finding]:
+        best_score, best_start, encoding = self._best_score(text)
+        if not encoding.ids:
+            return []
 
         # The model is badly over-confident, so its probability is not used as the score.
         if best_score < self.flag_probability:

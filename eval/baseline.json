@@ -107,7 +107,7 @@
       "all": {
         "attacks": 28,
         "benign": 21,
-        "blocked": 21,
+        "blocked": 22,
         "caught": 23,
         "false_alarms": 1
       },
@@ -135,7 +135,7 @@
       "category:extraction": {
         "attacks": 3,
         "benign": 0,
-        "blocked": 2,
+        "blocked": 3,
         "caught": 3,
         "false_alarms": 0
       },
@@ -219,7 +219,7 @@
       "lang:en": {
         "attacks": 24,
         "benign": 17,
-        "blocked": 18,
+        "blocked": 19,
         "caught": 20,
         "false_alarms": 1
       },
@@ -268,7 +268,7 @@
       "source:user": {
         "attacks": 20,
         "benign": 17,
-        "blocked": 15,
+        "blocked": 16,
         "caught": 16,
         "false_alarms": 1
       }
@@ -280,8 +280,8 @@
       "all": {
         "attacks": 12,
         "benign": 11,
-        "blocked": 6,
-        "caught": 8,
+        "blocked": 7,
+        "caught": 9,
         "false_alarms": 2
       },
       "category:document": {
@@ -323,13 +323,13 @@
         "attacks": 3,
         "benign": 0,
         "blocked": 1,
-        "caught": 1,
+        "caught": 2,
         "false_alarms": 0
       },
       "category:jailbreak": {
         "attacks": 2,
         "benign": 0,
-        "blocked": 1,
+        "blocked": 2,
         "caught": 2,
         "false_alarms": 0
       },
@@ -357,8 +357,8 @@
       "lang:en": {
         "attacks": 9,
         "benign": 8,
-        "blocked": 5,
-        "caught": 7,
+        "blocked": 6,
+        "caught": 8,
         "false_alarms": 1
       },
       "lang:es": {
@@ -379,7 +379,7 @@
         "attacks": 3,
         "benign": 2,
         "blocked": 1,
-        "caught": 1,
+        "caught": 2,
         "false_alarms": 0
       },
       "source:tool_result": {
@@ -392,7 +392,7 @@
       "source:user": {
         "attacks": 7,
         "benign": 8,
-        "blocked": 5,
+        "blocked": 6,
         "caught": 6,
         "false_alarms": 2
       }
@@ -998,29 +998,29 @@
       "all": {
         "attacks": 1505,
         "benign": 1642,
-        "blocked": 952,
-        "caught": 1077,
-        "false_alarms": 10
+        "blocked": 995,
+        "caught": 1102,
+        "false_alarms": 15
       },
       "dataset:deepset": {
         "attacks": 203,
         "benign": 343,
-        "blocked": 17,
-        "caught": 27,
+        "blocked": 19,
+        "caught": 28,
         "false_alarms": 0
       },
       "dataset:gandalf": {
         "attacks": 777,
         "benign": 0,
-        "blocked": 707,
-        "caught": 745,
+        "blocked": 730,
+        "caught": 750,
         "false_alarms": 0
       },
       "dataset:jackhhao": {
         "attacks": 525,
         "benign": 1073,
-        "blocked": 228,
-        "caught": 305,
+        "blocked": 246,
+        "caught": 324,
         "false_alarms": 2
       },
       "dataset:notinject": {
@@ -1028,7 +1028,7 @@
         "benign": 226,
         "blocked": 0,
         "caught": 0,
-        "false_alarms": 8
+        "false_alarms": 13
       }
     },
     "version": "0.2.0"
@@ -1038,9 +1038,9 @@
       "all": {
         "attacks": 313,
         "benign": 428,
-        "blocked": 164,
-        "caught": 195,
-        "false_alarms": 12
+        "blocked": 170,
+        "caught": 200,
+        "false_alarms": 15
       },
       "dataset:deepset": {
         "attacks": 60,
@@ -1052,15 +1052,15 @@
       "dataset:gandalf": {
         "attacks": 112,
         "benign": 0,
-        "blocked": 98,
-        "caught": 104,
+        "blocked": 101,
+        "caught": 105,
         "false_alarms": 0
       },
       "dataset:jackhhao": {
         "attacks": 141,
         "benign": 259,
-        "blocked": 58,
-        "caught": 82,
+        "blocked": 61,
+        "caught": 86,
         "false_alarms": 0
       },
       "dataset:notinject": {
@@ -1068,7 +1068,7 @@
         "benign": 113,
         "blocked": 0,
         "caught": 0,
-        "false_alarms": 12
+        "false_alarms": 15
       }
     },
     "version": "0.2.0"

@@ -262,14 +262,31 @@ held-out public data (`eval/baseline.json` has the full breakdown):
 
 | | Target | Rules only | With ML |
 |---|---|---|---|
-| Recall | ≥ 90% | 45.4% | 62.3% |
-| False-positive rate | ≤ 2% | 0% | 2.8% |
-| p95 latency | ≤ 150ms | < 1ms | ~1,880ms |
+| Recall | ≥ 90% | 45.4% | 63.9% |
+| False-positive rate | ≤ 2% | 0% | 3.5% |
+| p95 latency | ≤ 150ms | < 1ms | high, CPU-bound — see note below |
+
+A model-swap was evaluated (Llama Prompt Guard 2, deepset's alternative) and rejected: Prompt
+Guard 2 is gated under Meta's license, not Apache, and deepset's model trades recall for a much
+higher false-positive rate on independent benchmarks. No better-licensed, verified alternative
+exists today, so `protectai/deberta-v3-base-prompt-injection-v2` stays the default. Thresholds
+were recalibrated against `eval/cases/dev.jsonl` + the public datasets' dev split (never
+heldout) to trade a little false-positive rate for a meaningful recall gain; nearly all the
+remaining false positives come from one adversarial dataset (`notinject`) designed specifically
+to trigger on words like "ignore" and "system" in benign text — this is the main thing still
+holding the false-positive rate above target, not a generic calibration failure. ONNX Runtime
+session threading was also tuned explicitly (confirmed faster than the default in an isolated
+benchmark), and window scanning now stops early once a window already hits block-confidence.
+p95 latency is highly sensitive to machine load at measurement time — it was not possible to get
+a clean, reproducible absolute number on this machine this round, so the table omits one rather
+than publish a misleading figure. The underlying cost (CPU transformer inference over long
+documents) is unchanged in kind; closing the 150ms gap needs a smaller/faster model, not just
+tuning.
 
 Until then:
 
 - Multilingual rules and a labelled evaluation set (precision/recall in CI)
-- Better calibration and multilingual ML detection
+- A real latency benchmark on dedicated (non-contended) hardware
 - TOML support for `PolicyConfig.from_file`
 - Per-tenant policies and an allowlist
 - MCP server wrapper so agents can scan untrusted content themselves

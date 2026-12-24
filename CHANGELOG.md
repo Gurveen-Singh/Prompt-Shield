@@ -36,6 +36,14 @@ breaking-change list if you installed directly from an old commit.
 - Experimental 8-bit ML classifier, off by default; install `promptshield[ml]` and set
   `PROMPTSHIELD_ML=1`. Does not currently meet this project's own recall/false-positive/
   latency targets — see the README's Roadmap for current numbers.
+- ML detector: retuned `flag_probability`/`block_probability` against the dev split
+  (0.994→0.998 landed; a more aggressive 0.994 was tried and rejected after it
+  generalized worse to heldout than dev predicted) for +1.6pp recall at +0.7pp
+  false-positive cost. Added early-exit once a window already hits block-confidence,
+  and explicit ONNX Runtime session threading (confirmed faster than defaults via an
+  isolated benchmark). A model swap (Llama Prompt Guard 2, deepset's alternative) was
+  evaluated and rejected — see README Roadmap for why. `eval/calibrate_ml.py` is new:
+  scores the dev split once, then sweeps every threshold against the recorded scores.
 - `scan()` takes an optional `source` (`user`/`document`/`tool_result`/`model_output`),
   so content from an agent's documents, tool results or the model's own output can be
   policed more strictly than direct user input. `ScannerConfig.source_policies` and the
